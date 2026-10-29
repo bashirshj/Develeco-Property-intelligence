@@ -1,0 +1,74 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": null,
+      "locality": "Limassol \u2014 Trimiklini",
+      "postal_code": null,
+      "region": null,
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": null,
+    "bedrooms": null,
+    "canonical_url": "https://www.bazaraki.com/adv/5814236_residential-land-2676-m2/",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": null,
+    "living_area_unit": null,
+    "longitude": null,
+    "price": "390000",
+    "property_type": "land",
+    "source_id": "bazaraki",
+    "source_listing_id": "5814236",
+    "source_payload": {
+      "@id": "https://www.bazaraki.com/adv/5814236_residential-land-2676-m2/#product",
+      "@type": [
+        "Product"
+      ],
+      "bazaraki_html": {
+        "details": {
+          "coverage": "35%",
+          "density": "60%",
+          "land type": "Field",
+          "plot area": "2676 m\u00b2",
+          "plot type": "Residential",
+          "reference number": "SA36567",
+          "square meter price": "\u20ac146 /m\u00b2"
+        },
+        "location": "Limassol \u2014 Trimiklini"
+      },
+      "category": "Real Estate for sale > Plots of land",
+      "description": "Reference ID: #SA36567\n\nPrice details: \u20ac390,000 +VAT\n\nLand 2676 sq.m for sale in Trimiklini village-25 minutes from Limassol district, 60% building density, with planning permit soon for 8 houses.\nThis 2676 sq.m residential land, it is a great oppourtunity for investors or developers.\nThe land is in a great location, close to supermarkets, pharmacies, bakeries, school and other amenities, offering both convenience and a peaceful environment.\nPlus, it enjoys beautiful views of the Troodos Mountains, making it even more attractive investment.\nPLUS V.A.T",
+      "image": [
+        "https://cdn1.bazaraki.com/media/cache1/6a/d0/6ad0153dc9e6cb3de58b3201532eff03.webp"
+      ],
+      "mainEntityOfPage": {
+        "@id": "https://www.bazaraki.com/adv/5814236_residential-land-2676-m2/#webpage"
+      },
+      "name": "Residential Field 2676 m\u00b2",
+      "offers": {
+        "@type": "Offer",
+        "availability": "https://schema.org/InStock",
+        "businessFunction": "https://purl.org/goodrelations/v1#Sell",
+        "price": "390000",
+        "priceCurrency": "EUR",
+        "seller": {
+          "@type": "Organization",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Limassol"
+          },
+          "name": "N.K.SMARTASSETS LTD",
+          "url": "https://www.bazaraki.com/c/SmartAssets/"
+        },
+        "url": "https://www.bazaraki.com/adv/5814236_residential-land-2676-m2/"
+      },
+      "sku": "5814236",
+      "url": "https://www.bazaraki.com/adv/5814236_residential-land-2676-m2/"
+    },
+    "source_updated_at": "2026-10-29T00:00:00Z",
+    "status": "for_sale"
+  },
+  "parser_name": "bazaraki"
+}

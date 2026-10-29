@@ -1,0 +1,27 @@
+id: example
+enabled: false
+allowed_hosts:
+  - example.com
+seed_urls:
+  - https://example.com/properties
+sitemap_urls:
+  - https://example.com/sitemap.xml
+listing_url_patterns:
+  - ^https://example\.com/properties/[a-z0-9-]+$
+pagination_url_patterns:
+  - ^https://example\.com/properties\?page=\d+$
+render_mode: http
+request_delay_seconds: 2.0
+concurrency: 1
+crawl_interval_minutes: 360
+recrawl_interval_minutes: 720
+max_response_bytes: 5000000
+max_depth: 5
+enabled_parsers:
+  - example_json_ld
+required_fields:
+  - source_listing_id
+  - canonical_url
+  - price
+  - currency
+raw_retention_days: 30

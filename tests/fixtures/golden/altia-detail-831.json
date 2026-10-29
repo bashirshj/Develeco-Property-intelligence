@@ -1,0 +1,54 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Pera",
+      "postal_code": null,
+      "region": "Nicosia",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": null,
+    "bedrooms": null,
+    "canonical_url": "https://www.altia.com.cy/property/831/ground-floor-house-in-a-large-field-in-pera-nicosia",
+    "currency": "EUR",
+    "latitude": "35.046168265979176",
+    "living_area": "103",
+    "living_area_unit": "square_meters",
+    "longitude": "33.25505536036346",
+    "price": "150000",
+    "property_type": "house",
+    "source_id": "altia",
+    "source_listing_id": "831",
+    "source_payload": {
+      "category": "House",
+      "name": "Ground Floor House in a large field in Pera, Nicosia",
+      "property_details": {
+        "area_label": "Unit / Covered area",
+        "description": "A large parcel featuring a ground-floor house, an auxiliary building, and an incomplete house, situated in a rural setting in Pera village, Nicosia. Property Highlights: \u2022 Total Land Area: 2,850sq.m. \u2022 Access Status: The field is currently landlocked, approximately 11m east of nearest road. \u2022 Internal Area: 103sq.m. \u2022 Uncovered Veranda: 22sq.m. \u2022 Year of Construction: 2006 \u2022 Current Status: Comprises a completed ground-floor residence, an external auxiliary building, and a separate structure remaining at an early stage of construction. Internal Layout (Ground-Floor House): The completed residence consists of an open-plan kitchen and living area, three (3) bedrooms, an office space, a guest toilet, and a main bathroom. Location: The property is positioned north of the village core, offering a peaceful rural lifestyle with quick access to the main connecting infrastructure. \u2022 Approximately 11m east of the Psimolofou-Pera connecting road \u2022 Approximately 1.5km north of the Pera community center \u2022 Approximately 1.6km southeast of the Psimolofou community center. Development Notes: \u2022 Incomplete House: Structural work remains at an early stage. While a building permit was originally granted for a two-storey residence, it expired in 2009. There is a separate title deed for this property. Energy Category: E",
+        "occupancy_status": "Vacant",
+        "plot_area_sqm": 2850.0,
+        "price_qualifier": "+VAT",
+        "source_sections": {
+          "General": {
+            "Occupancy status": "Vacant"
+          },
+          "Plot": {
+            "Address": "- -, -",
+            "Land size": "2.850 m\u00b2",
+            "Registration number": "0/19334",
+            "Sheet/Plan": "30/50"
+          },
+          "Unit": {
+            "Covered area": "103 m\u00b2",
+            "Uncovered veranda area": "22 m\u00b2"
+          }
+        }
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "altia"
+}

@@ -1,0 +1,37 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Chlorakas",
+      "postal_code": null,
+      "region": "Paphos",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "2",
+    "bedrooms": 3,
+    "canonical_url": "https://dom.com.cy/en/catalog/sale/245235/",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "110",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "560000",
+    "property_type": "house",
+    "source_id": "dom",
+    "source_listing_id": "245235",
+    "source_payload": {
+      "category": "House / Villa",
+      "name": "New 3-bedroom house in Paphos / Chlorakas \u2116245235",
+      "property_details": {
+        "area_label": "living area",
+        "bathrooms_as_listed": "2",
+        "plot_area_sqm": 295.0
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "dom"
+}

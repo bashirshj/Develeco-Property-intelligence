@@ -1,0 +1,89 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": null,
+      "locality": "Limassol \u2014 Agios Athanasios",
+      "postal_code": null,
+      "region": null,
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "2",
+    "bedrooms": 2,
+    "canonical_url": "https://www.bazaraki.com/adv/6224859_2-bedroom-apartment-for-sale/",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "90",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "360000",
+    "property_type": "apartment",
+    "source_id": "bazaraki",
+    "source_listing_id": "6224859",
+    "source_payload": {
+      "@id": "https://www.bazaraki.com/adv/6224859_2-bedroom-apartment-for-sale/#apartment",
+      "@type": [
+        "Product",
+        "Apartment"
+      ],
+      "bazaraki_html": {
+        "details": {
+          "air conditioning": "Full, all rooms",
+          "bathrooms": "2",
+          "bedrooms": "2",
+          "condition": "Under construction",
+          "energy efficiency": "N/A",
+          "floor": "1st",
+          "furnishing": "Unfurnished",
+          "included": "Storage room , Elevator , Balcony",
+          "online viewing": "No",
+          "parking": "Covered",
+          "property area": "90 m\u00b2",
+          "reference number": "5600",
+          "square meter price": "\u20ac4.000 /m\u00b2",
+          "type": "Apartment"
+        },
+        "location": "Limassol \u2014 Agios Athanasios"
+      },
+      "category": "Real Estate for sale > Apartments, flats",
+      "description": "For sale: This modern 2-bedroom, 2-bathroom apartment offers 90 sq.m. of internal space and is currently under construction. Located on the first floor of a secure, three-story building with an elevator, the property is part of a private gated complex. It is offered unfurnished, giving you the freedom to create your own personal style.\n\nEnjoy comfortable living in Agios Athanasios, a highly sought-after area known for its peaceful residential character and easy access to everything you need. The neighborhood features a mix of new developments and green spaces, making it ideal for families and professionals. Shops, schools, and supermarkets are just a short drive away, while the close proximity to the highway ensures quick connections to the rest of the city.\n\nFrom your apartment, take in sea views that provide a relaxing backdrop year round. Whether you are looking for a new home or an investment, this property offers both privacy and convenience in a growing area.\n\nFor more information or to arrange a viewing, please contact DoorWay Real Estate. This is a great opportunity to secure a quality apartment in a prime location.",
+      "image": [
+        "https://cdn1.bazaraki.com/media/cache1/d9/67/d967899e959291a79df24d464d573829.webp",
+        "https://cdn1.bazaraki.com/media/cache1/83/bd/83bd8974c8d92e2d97cb48ff9e8f6ef6.webp",
+        "https://cdn1.bazaraki.com/media/cache1/1d/b2/1db23a82802f8c0165234c06084402dd.webp",
+        "https://cdn1.bazaraki.com/media/cache1/8d/da/8dda5c0ce21c35731281f0a439dd00c2.webp",
+        "https://cdn1.bazaraki.com/media/cache1/e9/16/e9165cb35bb7b4d830695608283af6dd.webp",
+        "https://cdn1.bazaraki.com/media/cache1/70/a5/70a55391781832b9cff1eaae9b76c5c0.webp",
+        "https://cdn1.bazaraki.com/media/cache1/cb/71/cb71fd043a3a3c10f48ab249eae3c225.webp"
+      ],
+      "mainEntityOfPage": {
+        "@id": "https://www.bazaraki.com/adv/6224859_2-bedroom-apartment-for-sale/#webpage"
+      },
+      "name": "2-bedroom apartment for sale",
+      "offers": {
+        "@type": "Offer",
+        "availability": "https://schema.org/InStock",
+        "businessFunction": "https://purl.org/goodrelations/v1#Sell",
+        "itemCondition": "https://schema.org/NewCondition",
+        "price": "360000",
+        "priceCurrency": "EUR",
+        "seller": {
+          "@type": "Organization",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Limassol"
+          },
+          "name": "Doorway Real Estate",
+          "url": "https://www.bazaraki.com/c/Doorway/"
+        },
+        "url": "https://www.bazaraki.com/adv/6224859_2-bedroom-apartment-for-sale/"
+      },
+      "sku": "6224859",
+      "url": "https://www.bazaraki.com/adv/6224859_2-bedroom-apartment-for-sale/"
+    },
+    "source_updated_at": "2026-10-28T00:00:00Z",
+    "status": "for_sale"
+  },
+  "parser_name": "bazaraki"
+}

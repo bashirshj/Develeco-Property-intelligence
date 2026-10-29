@@ -1,0 +1,36 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Spyrou Kyprianou",
+      "postal_code": null,
+      "region": "Larnaca",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": null,
+    "bedrooms": null,
+    "canonical_url": "https://dom.com.cy/en/catalog/sale/245262/",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "169",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "487000",
+    "property_type": "commercial",
+    "source_id": "dom",
+    "source_listing_id": "245262",
+    "source_payload": {
+      "category": "Commercial",
+      "name": "New office in Larnaca / Spyrou Kyprianou \u2116245262",
+      "property_details": {
+        "area_label": "living area",
+        "price_qualifier": "+ VAT"
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "dom"
+}

@@ -1,0 +1,90 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": null,
+      "locality": "Limassol \u2014 Germasogeia",
+      "postal_code": null,
+      "region": null,
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "1",
+    "bedrooms": 7,
+    "canonical_url": "https://www.bazaraki.com/adv/5509651_7-bedroom-detached-house-for-sale/",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "1009",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "4700000",
+    "property_type": "house",
+    "source_id": "bazaraki",
+    "source_listing_id": "5509651",
+    "source_payload": {
+      "@id": "https://www.bazaraki.com/adv/5509651_7-bedroom-detached-house-for-sale/#house",
+      "@type": [
+        "Product",
+        "House"
+      ],
+      "bazaraki_html": {
+        "details": {
+          "air conditioning": "No",
+          "bathrooms": "1",
+          "bedrooms": "7",
+          "condition": "Under construction",
+          "energy efficiency": "N/A",
+          "furnishing": "Unfurnished",
+          "included": "Storage room , Garden , Balcony , Playroom",
+          "parking": "Covered",
+          "plot area": "4617 m\u00b2",
+          "property area": "1009 m\u00b2",
+          "reference number": "SA35153",
+          "square meter price": "\u20ac4.658 /m\u00b2",
+          "type": "Detached house"
+        },
+        "location": "Limassol \u2014 Germasogeia"
+      },
+      "category": "Real Estate for sale > Houses",
+      "description": "Reference ID: #SA35153\n\nPrice details: \u20ac4,700,000 +VAT\n\n\u00a0\nExquisite Luxury Estate in Kalogiroi, Limassol \u2013 Exceptional Features for Discerning Buyers\n\u00a0\nIndulge in the epitome of luxury living with this extraordinary almost finished house nestled in the prestigious Kalogiroi area of Limassol. Boasting unparalleled opulence, breathtaking views, and a range of exceptional amenities, this lavish property offers an unparalleled lifestyle experience.\n\u00a0\nMagnificent Architecture: This almost finished house spans an impressive 1010 square meters with a height of almost 10 meters, offering grandeur and elegance at every turn.\n\u00a0\nSpacious Living: With 7 bedrooms and 9 toilets with showers, this estate provides ample space for luxurious living and entertainment on a grand scale.\n\u00a0\nSpectacular Views: Enjoy panoramic 360\u00ba views of the sea, mountains, the village of Germasogeia, and the vibrant city of Limassol from every corner of the property.\n\u00a0\n\u00a0Expansive Plot: Situated on a sprawling 4617 square meters plot, this estate offers rare exclusivity and privacy, with plenty of space for outdoor leisure and recreation.\n\u00a0\n\u00a0Exceptional Amenities: Take advantage of the rare opportunity to create your own private paradise with the potential for a professional kitchen, guest house, outside bar, pool, tennis court, basketball court, and roof garden.\n\u00a0\n\u00a0Prime Location: Benefit from close proximity to the highway and the sea, as well as the convenience of two community parks nearby.\n\u00a0\n\u00a0Multiple Kitchens: With 3 fully equipped kitchens, including a potential professional kitchen, culinary enthusiasts will delight in the versatility and convenience offered by this estate.\n\u00a0\n\u00a0Lift Provision: Enhance accessibility and convenience with the provision for a lift, ensuring effortless movement between the expansive floors of this magnificent home.\n\u00a0\n\u00a0Safe Room: Rest assured with a dedicated safe room constructed with solid 25cm concrete walls, providing a secure retreat for peace of mind.\n\u00a0\n\u00a0Impressive Floor Heights: Enjoy grandeur and spaciousness with floor heights of 4.95 meters on the ground floor and 4.20 meters on the first floor, creating an atmosphere of elegance and luxury.\n\u00a0\n\u00a0Additional Highlights:\n\u00a0\n\u00a0Exceptional Security: Beyond the safe room, the property offers advanced security features for utmost protection and privacy.\n\u00a0\n\u00a0Unrivaled Comfort: With meticulous attention to detail and premium craftsmanship, this estate provides a level of comfort and sophistication that exceeds expectations\n\u00a0\n\u00a0Unique Selling Points:\n\u00a0\n\u00a0Monopolistic Element: With plots of this size being scarce in the market, this property offers a unique opportunity for discerning buyers seeking exclusivity and prestige.\n\u00a0\n\u00a0Concierge Services: Enhance your lifestyle with the option for private chefs, housekeeping services, and additional guest accommodations, ensuring unparalleled comfort and convenience.\n\u00a0\nImmerse yourself in unparalleled luxury and sophistication with this prestigious estate.\nThe renders provide a visualization of the finished villa, but it is being sold in its current condition",
+      "image": [
+        "https://cdn1.bazaraki.com/media/cache1/16/e1/16e13cc5f698a9435b73f503cce8c745.webp",
+        "https://cdn1.bazaraki.com/media/cache1/36/bb/36bbed296729ac626eaf788496207099.webp",
+        "https://cdn1.bazaraki.com/media/cache1/5e/35/5e3596fe879856452b234db6662c3205.webp",
+        "https://cdn1.bazaraki.com/media/cache1/58/e5/58e5d23261e016635afd5f2cd636b985.webp",
+        "https://cdn1.bazaraki.com/media/cache1/9e/59/9e598e74bc9851ac54c1a72b5a5d3da7.webp",
+        "https://cdn1.bazaraki.com/media/cache1/84/1d/841dc036c1f55329f16e8707856761b2.webp",
+        "https://cdn1.bazaraki.com/media/cache1/6f/ea/6feafdaa24cdf6cd0cf098c1568d7616.webp",
+        "https://cdn1.bazaraki.com/media/cache1/c6/77/c677d5074791d64b28c6ede7755a8194.webp",
+        "https://cdn1.bazaraki.com/media/cache1/18/90/1890a649c94fd11dcfdc758b060c112e.webp"
+      ],
+      "mainEntityOfPage": {
+        "@id": "https://www.bazaraki.com/adv/5509651_7-bedroom-detached-house-for-sale/#webpage"
+      },
+      "name": "7-bedroom detached house for sale",
+      "offers": {
+        "@type": "Offer",
+        "availability": "https://schema.org/InStock",
+        "businessFunction": "https://purl.org/goodrelations/v1#Sell",
+        "itemCondition": "https://schema.org/NewCondition",
+        "price": "4700000",
+        "priceCurrency": "EUR",
+        "seller": {
+          "@type": "Organization",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Limassol"
+          },
+          "name": "N.K.SMARTASSETS LTD",
+          "url": "https://www.bazaraki.com/c/SmartAssets/"
+        },
+        "url": "https://www.bazaraki.com/adv/5509651_7-bedroom-detached-house-for-sale/"
+      },
+      "sku": "5509651",
+      "url": "https://www.bazaraki.com/adv/5509651_7-bedroom-detached-house-for-sale/"
+    },
+    "source_updated_at": "2026-10-29T00:00:00Z",
+    "status": "for_sale"
+  },
+  "parser_name": "bazaraki"
+}

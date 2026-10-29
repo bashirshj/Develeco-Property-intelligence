@@ -1,0 +1,35 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Palaiometocho",
+      "postal_code": null,
+      "region": "Nicosia",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": null,
+    "bedrooms": null,
+    "canonical_url": "https://www.cyprus-sothebysrealty.com/property/Residential-Plot-in-Palaiometocho-Nicosia-f13900",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": null,
+    "living_area_unit": null,
+    "longitude": null,
+    "price": "99000",
+    "property_type": "land",
+    "source_id": "cyprus-sothebys",
+    "source_listing_id": "f13900",
+    "source_payload": {
+      "category": "Land",
+      "name": "Residential Plot in Palaiometocho, Nicosia",
+      "property_details": {
+        "plot_area_sqm": 841.0
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "sothebys"
+}

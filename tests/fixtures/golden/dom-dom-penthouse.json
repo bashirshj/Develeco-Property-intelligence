@@ -1,0 +1,36 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Spyrou Kyprianou",
+      "postal_code": null,
+      "region": "Larnaca",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "2",
+    "bedrooms": 2,
+    "canonical_url": "https://dom.com.cy/en/catalog/sale/245260/",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "80",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "444000",
+    "property_type": "apartment",
+    "source_id": "dom",
+    "source_listing_id": "245260",
+    "source_payload": {
+      "category": "Apartment",
+      "name": "New 2-bedroom penthouse in Larnaca / Spyrou Kyprianou \u2116245260",
+      "property_details": {
+        "area_label": "living area",
+        "bathrooms_as_listed": "2"
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "dom"
+}

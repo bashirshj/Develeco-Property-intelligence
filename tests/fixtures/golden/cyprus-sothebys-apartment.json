@@ -1,0 +1,37 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Kiti",
+      "postal_code": null,
+      "region": "Larnaca",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "1",
+    "bedrooms": 1,
+    "canonical_url": "https://www.cyprus-sothebysrealty.com/property/1-Bedroom-Apartment-in-Kiti-Larnaca-f40202",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "64.20",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "135000",
+    "property_type": "apartment",
+    "source_id": "cyprus-sothebys",
+    "source_listing_id": "f40202",
+    "source_payload": {
+      "category": "Apartment",
+      "name": "1 Bedroom Apartment in Kiti, Larnaca",
+      "property_details": {
+        "area_label": "Covered Area",
+        "bathrooms_as_listed": "1",
+        "price_qualifier": "+VAT"
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "sothebys"
+}

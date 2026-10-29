@@ -1,0 +1,29 @@
+id: foxrealty
+# Disabled because robots.txt denies User-agent: *; permission is required before crawling.
+enabled: false
+allowed_hosts:
+  - foxrealty.com.cy
+seed_urls:
+  - https://foxrealty.com.cy/for_sale-properties
+sitemap_urls: []
+listing_url_patterns:
+  - ^https://foxrealty\.com\.cy/property/[1-9][0-9]*/?$
+pagination_url_patterns: []
+render_mode: http
+user_agent: RealEstateCrawler/0.1
+request_delay_seconds: 3.0
+concurrency: 1
+crawl_interval_minutes: 1440
+recrawl_interval_minutes: 1440
+max_depth: 1
+max_urls_per_crawl: 50
+enabled_parsers:
+  - foxrealty
+required_fields:
+  - source_listing_id
+  - canonical_url
+  - property_type
+  - status
+  - price
+  - currency
+raw_retention_days: 30

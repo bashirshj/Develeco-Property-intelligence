@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+  <head>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "RealEstateListing",
+            "@id": "#listing",
+            "url": "https://example.com/properties/graph",
+            "about": {"@id": "#home"},
+            "offers": {"@id": "#offer"},
+            "datePosted": "2026-10-01T09:00:00+00:00"
+          },
+          {
+            "@type": "Apartment",
+            "@id": "#home",
+            "identifier": "APT-9",
+            "numberOfBedrooms": 2,
+            "numberOfBathroomsTotal": 2,
+            "floorSize": {"@type": "QuantitativeValue", "value": 92, "unitCode": "MTK"},
+            "address": "25 Harbor Road, Limassol"
+          },
+          {
+            "@type": "Offer",
+            "@id": "#offer",
+            "price": 275000,
+            "priceCurrency": "EUR",
+            "availability": "https://schema.org/SoldOut"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>Apartment listing</body>
+</html>

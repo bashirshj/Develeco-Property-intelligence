@@ -1,0 +1,49 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Gerakies",
+      "postal_code": null,
+      "region": "Nicosia",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": null,
+    "bedrooms": null,
+    "canonical_url": "https://www.altia.com.cy/property/31296/field-in-gerakies-nicosia",
+    "currency": "EUR",
+    "latitude": "35.008966",
+    "living_area": null,
+    "living_area_unit": null,
+    "longitude": "32.790837",
+    "price": "6000",
+    "property_type": "land",
+    "source_id": "altia",
+    "source_listing_id": "31296",
+    "source_payload": {
+      "category": "Field",
+      "name": "Field in Gerakies, Nicosia",
+      "property_details": {
+        "description": "Field in Gerakies community, Nicosia District. Property Highlights: \u2022Total Field Area: 9,532sq.m. \u2022Access: Accessible through a non-registered road. Location: \u2022 Approx. 1.7km northwest of Gerakies community centre. \u2022 Approx. 650m northeast of Gerakies nature viewpoint. \u2022 Approx. 130m northeast of nearest registered road. The property falls within Protection Zone Z1 with a building density of 6%, coverage of 6%, and permission for up to 2 floors with a maximum height of 8.3 m. There is a separate title deed for the property.",
+        "land_kind": "Field",
+        "occupancy_status": "Vacant",
+        "plot_area_sqm": 9532.0,
+        "source_sections": {
+          "General": {
+            "Occupancy status": "Vacant"
+          },
+          "Plot": {
+            "Address": "- -, 2861",
+            "Land size": "9.532 m\u00b2",
+            "Registration number": "0/5606",
+            "Sheet/Plan": "37/01"
+          }
+        }
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "altia"
+}

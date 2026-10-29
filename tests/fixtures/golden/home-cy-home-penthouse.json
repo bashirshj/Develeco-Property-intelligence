@@ -1,0 +1,38 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Larnaca (City)",
+      "postal_code": null,
+      "region": "Larnaca",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "1",
+    "bedrooms": 3,
+    "canonical_url": "https://home.cy/real-estate-for-sale/penthouse-apartment-for-sale-in-larnaca-285812",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "115",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "215000",
+    "property_type": "apartment",
+    "source_id": "home-cy",
+    "source_listing_id": "285812",
+    "source_payload": {
+      "category": "Penthouse apartment",
+      "name": "Penthouse apartment for sale in Larnaca",
+      "property_details": {
+        "area_label": "covered area",
+        "bathrooms_as_listed": "1",
+        "condition": "Resale",
+        "plot_area_sqm": 137.0
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "home_cy"
+}

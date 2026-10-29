@@ -1,0 +1,39 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Konia",
+      "postal_code": null,
+      "region": "Paphos",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "6",
+    "bedrooms": 5,
+    "canonical_url": "https://home.cy/real-estate-for-sale/villa-for-sale-in-paphos-278362",
+    "currency": "EUR",
+    "latitude": null,
+    "living_area": "364",
+    "living_area_unit": "square_meters",
+    "longitude": null,
+    "price": "2300000",
+    "property_type": "house",
+    "source_id": "home-cy",
+    "source_listing_id": "278362",
+    "source_payload": {
+      "category": "Villa",
+      "name": "Villa for sale in Paphos",
+      "property_details": {
+        "area_label": "covered area",
+        "bathrooms_as_listed": "6",
+        "condition": "Off plan",
+        "plot_area_sqm": 863.0,
+        "price_qualifier": "plus VAT"
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "home_cy"
+}

@@ -1,0 +1,63 @@
+{
+  "issues": [],
+  "listing": {
+    "address": {
+      "country": "CY",
+      "locality": "Agia Trias, Limassol (City)",
+      "postal_code": null,
+      "region": "Limassol",
+      "street_address": null,
+      "unit": null
+    },
+    "bathrooms": "2",
+    "bedrooms": 2,
+    "canonical_url": "https://www.altia.com.cy/property/1726/two-bedroom-apartment-in-agia-trias-limassol",
+    "currency": "EUR",
+    "latitude": "34.677971",
+    "living_area": "76",
+    "living_area_unit": "square_meters",
+    "longitude": "33.048481",
+    "price": "290000",
+    "property_type": "apartment",
+    "source_id": "altia",
+    "source_listing_id": "1726",
+    "source_payload": {
+      "category": "Apartment",
+      "name": "Two-Bedroom Apartment in Agia Trias, Limassol",
+      "property_details": {
+        "area_label": "Unit / Covered area",
+        "building_plot_area_sqm": 357.0,
+        "description": "A two-bedroom apartment situated in a premium coastal location in Agia Trias quarter, Limassol Municipality, Limassol. Property Highlights: \u2022 Internal Area: 76sq.m. \u2022 Covered Veranda: 14sq.m. \u2022 Uncovered Veranda: 8sq.m. \u2022 Floor: Mezzanine floor (Door 001). \u2022 Year of Construction: 1988. Internal Layout (As per Approved Plans): The property consists of an open-plan living room and kitchen area, two (2) bedrooms, a main bathroom with a toilet, and a covered veranda. The apartment has been modified into two separate sub-units sharing a common lobby entrance (one studio unit and one 2-bedroom unit). Location: Its exceptional location sits in the heart of Limassol's vibrant tourist and commercial hub, offering immediate proximity to the seafront. \u2022 Approximately 130m north of the Limassol Coastal Avenue \u2022 Approximately 250m south of Limassol\u2019s Municipal University Library \u2022 Approximately 330m east of Anexartisias commercial street \u2022 Approximately 720m west of the Limassol Municipal Garden \u2022 Approximately 1.1km northeast of the landmark Limassol Marina There is a separate title deed for this property. Energy Category: D",
+        "occupancy_status": "Vacant",
+        "source_sections": {
+          "Building": {
+            "Number of floors": "4",
+            "Year built": "1988"
+          },
+          "General": {
+            "Occupancy status": "Vacant"
+          },
+          "Plot": {
+            "Address": "Christodoulou Sozou & Agiou Andreou -, 3040",
+            "Block": "1",
+            "Land size": "357 m\u00b2",
+            "Parcel no.": "172",
+            "Registration number": "1/57701",
+            "Sheet/Plan": "54/580601"
+          },
+          "Unit": {
+            "Bathrooms": "2",
+            "Bedrooms": "2",
+            "Covered area": "76 m\u00b2",
+            "Covered veranda area": "14 m\u00b2",
+            "Kitchens": "2",
+            "Uncovered veranda area": "8 m\u00b2"
+          }
+        }
+      }
+    },
+    "source_updated_at": null,
+    "status": "for_sale"
+  },
+  "parser_name": "altia"
+}

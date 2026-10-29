@@ -1,0 +1,255 @@
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+
+from real_estate_crawler.config import SourceConfig
+from real_estate_crawler.crawling.runner import CrawlSummary, run_crawl
+from real_estate_crawler.db import create_engine
+from real_estate_crawler.discovery import DiscoveredLink, PageDiscovery, page_number
+from real_estate_crawler.frontier import PageType, SourceUrlPolicy
+from real_estate_crawler.settings import Settings
+
+
+class BackfillBusyError(RuntimeError):
+    pass
+
+
+class BackfillCursor(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: str
+    catalogue_index: int = Field(default=0, ge=0)
+    next_page: int = Field(default=1, ge=1)
+    complete: bool = False
+    last_job_id: str | None = None
+    last_failed: int = Field(default=0, ge=0)
+    updated_at: datetime
+
+
+class BackfillCursorStore:
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+
+    def path(self, source_id: str) -> Path:
+        return self._directory / f"{source_id}.json"
+
+    def load(self, source_id: str) -> BackfillCursor | None:
+        path = self.path(source_id)
+        if not path.is_file():
+            return None
+        cursor = BackfillCursor.model_validate_json(path.read_text(encoding="utf-8"))
+        if cursor.source_id != source_id:
+            raise ValueError(f"backfill cursor {path} belongs to {cursor.source_id!r}")
+        return cursor
+
+    def save(self, cursor: BackfillCursor) -> None:
+        self._directory.mkdir(parents=True, exist_ok=True)
+        path = self.path(cursor.source_id)
+        temporary = path.with_suffix(".json.tmp")
+        temporary.write_text(cursor.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+
+    def reset(self, source_id: str) -> None:
+        self.path(source_id).unlink(missing_ok=True)
+
+
+@dataclass(frozen=True)
+class BackfillPlan:
+    start_page: int
+    pages: int
+
+    @property
+    def end_page(self) -> int:
+        return self.start_page + self.pages - 1
+
+    @property
+    def max_items(self) -> int:
+        # Catalogue pages carry roughly 60 listings; keep headroom so the frontier
+        # budget never silently drops links inside the requested range.
+        return self.pages * 150 + 10
+
+
+@dataclass(frozen=True)
+class BackfillRun:
+    source_id: str
+    catalogue: str
+    catalogue_index: int
+    catalogue_count: int
+    plan: BackfillPlan | None
+    summary: CrawlSummary | None
+    cursor: BackfillCursor
+
+
+class BoundedPagination(PageDiscovery):
+    def __init__(self, source: SourceConfig, *, first_page: int, last_page: int) -> None:
+        if source.max_pagination_links_per_page == 0:
+            raise ValueError("backfill requires pagination discovery for the source")
+        if first_page < 1:
+            raise ValueError("first_page must be at least 1")
+        if last_page < first_page:
+            raise ValueError("last_page must not be before first_page")
+        super().__init__(source)
+        self._first_page = first_page
+        self._last_page = last_page
+        self._exhausted = False
+
+    @property
+    def exhausted(self) -> bool:
+        return self._exhausted
+
+    def discover(
+        self,
+        *,
+        url: str,
+        page_type: PageType,
+        content: bytes,
+    ) -> tuple[DiscoveredLink, ...]:
+        links = super().discover(url=url, page_type=page_type, content=content)
+        if page_type != PageType.PAGINATION:
+            return links
+        current = page_number(url)
+        listings = tuple(link for link in links if link.page_type == PageType.LISTING)
+        paging = tuple(link for link in links if link.page_type == PageType.PAGINATION)
+        if current is not None and (not listings or not paging):
+            # No listings means we walked past the catalogue; no forward page link
+            # means this was the catalogue's last page. Either way, stop here.
+            self._exhausted = True
+        if self._exhausted:
+            return listings
+        bounded = tuple(
+            link
+            for link in paging
+            if (number := page_number(link.url)) is not None
+            and current is not None
+            and current < number <= self._last_page
+        )
+        return (*listings, *bounded)
+
+
+async def run_backfill(
+    source: SourceConfig,
+    settings: Settings,
+    *,
+    pages: int,
+    start_page: int | None = None,
+    reset: bool = False,
+) -> BackfillRun:
+    templates = source.backfill_url_templates
+    if not templates:
+        raise ValueError(f"source {source.id!r} has no backfill_url_templates")
+    if pages < 1:
+        raise ValueError("pages must be at least 1")
+    if start_page is not None and start_page < 1:
+        raise ValueError("start_page must be at least 1")
+
+    store = BackfillCursorStore(settings.backfill_directory)
+    if reset:
+        store.reset(source.id)
+    cursor = None if start_page is not None else store.load(source.id)
+    if cursor is not None and cursor.complete:
+        index = min(cursor.catalogue_index, len(templates) - 1)
+        return BackfillRun(
+            source_id=source.id,
+            catalogue=_catalogue_name(templates[index]),
+            catalogue_index=index,
+            catalogue_count=len(templates),
+            plan=None,
+            summary=None,
+            cursor=cursor,
+        )
+    if cursor is None:
+        cursor = BackfillCursor(source_id=source.id, updated_at=datetime.now(UTC))
+    if cursor.catalogue_index >= len(templates):
+        return BackfillRun(
+            source_id=source.id,
+            catalogue=_catalogue_name(templates[-1]),
+            catalogue_index=len(templates) - 1,
+            catalogue_count=len(templates),
+            plan=None,
+            summary=None,
+            cursor=cursor,
+        )
+
+    index = cursor.catalogue_index
+    template = templates[index]
+    start = start_page if start_page is not None else cursor.next_page
+    plan = BackfillPlan(start_page=start, pages=pages)
+    discovery = BoundedPagination(source, first_page=plan.start_page, last_page=plan.end_page)
+    seed_url = SourceUrlPolicy(source).canonicalize(
+        template.format(page=start), PageType.PAGINATION
+    )
+    async with _source_lock(settings, source.id):
+        summary = await run_crawl(
+            source,
+            settings,
+            seeds=((seed_url, PageType.PAGINATION),),
+            discovery=discovery,
+            max_items=plan.max_items,
+        )
+
+    if summary.blocked:
+        next_index, next_page, complete = index, start, False
+    elif discovery.exhausted:
+        next_index, next_page, complete = index + 1, 1, index + 1 >= len(templates)
+    else:
+        next_index, next_page, complete = index, plan.end_page + 1, False
+    updated = BackfillCursor(
+        source_id=source.id,
+        catalogue_index=next_index,
+        next_page=next_page,
+        complete=complete,
+        last_job_id=str(summary.job_id),
+        last_failed=summary.failed,
+        updated_at=datetime.now(UTC),
+    )
+    store.save(updated)
+    return BackfillRun(
+        source_id=source.id,
+        catalogue=_catalogue_name(template),
+        catalogue_index=index,
+        catalogue_count=len(templates),
+        plan=plan,
+        summary=summary,
+        cursor=updated,
+    )
+
+
+def _catalogue_name(template: str) -> str:
+    path = urlsplit(template.format(page=1)).path.rstrip("/")
+    return path.rsplit("/", 1)[-1] or "all"
+
+
+@asynccontextmanager
+async def _source_lock(settings: Settings, source_id: str) -> AsyncIterator[None]:
+    """Hold the same advisory lock as the dashboard's daily collection."""
+    engine = create_engine(settings)
+    key = {"key": f"dashboard-crawl:{source_id}"}
+    try:
+        async with engine.connect() as connection:
+            try:
+                acquired = await connection.scalar(
+                    text("SELECT pg_try_advisory_lock(hashtext(:key))"), key
+                )
+                await connection.commit()
+                if not acquired:
+                    raise BackfillBusyError(
+                        f"another collection is already running for source {source_id!r}"
+                    )
+                try:
+                    yield
+                finally:
+                    await connection.execute(text("SELECT pg_advisory_unlock(hashtext(:key))"), key)
+                    await connection.commit()
+            except BaseException:
+                # Session locks must never return to the connection pool after a failed release.
+                await connection.invalidate()
+                raise
+    finally:
+        await engine.dispose()
