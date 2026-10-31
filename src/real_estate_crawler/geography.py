@@ -36,6 +36,33 @@ QUARTER_ALIASES = {
     "agios tychon": "Agios Tychon",
     "kato paphos": "Kato Paphos",
     "kato pafos": "Kato Paphos",
+    # Transliteration variants reported by different sources for the same place.
+    "makenzy": "Mackenzie",
+    "agia thekla": "Ayia Thekla",
+    "anafotida": "Anafotia",
+    "perivolia": "Pervolia",
+    "aradippou, agios fanourios": "Aradippou - Agios Fanourios",
+    "tsakilero": "Tsiakilero",
+    "agios tychonas": "Agios Tychon",
+    "lakatamia": "Lakatameia",
+    "pallouriotissa": "Palouriotissa",
+    "chloraka": "Chlorakas",
+    "yeroskipou": "Geroskipou",
+    "poli chrysochous": "Polis Chrysochous",
+    "polis": "Polis Chrysochous",
+    "stroumbi": "Stroumpi",
+    "tombs of the kings": "Tombs of the Kings",
+    "lykabittos": "Lykavitos",
+    "agia trias": "Agia Triada",
+    "potami": "Potamia",
+    # Quarters that some sources suffix with the town or district they belong to.
+    "agios antonios limassol": "Agios Antonios",
+    "agios ioannis lemesou": "Agios Ioannis",
+    "agios ioannis limassol": "Agios Ioannis",
+    "agios nicolaos": "Agios Nikolaos",
+    "agios nicolaos limassol": "Agios Nikolaos",
+    "agios theodoros lemesou": "Agios Theodoros",
+    "agios theodoros larnaca": "Agios Theodoros",
 }
 
 _SEPARATOR = re.compile(r"\s*[—–,]\s*|\s+-\s+")
