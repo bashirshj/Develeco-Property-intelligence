@@ -83,6 +83,9 @@ class HttpFetcher:
         self._client = client or httpx.AsyncClient(
             follow_redirects=False,
             timeout=httpx.Timeout(connect=10, read=30, write=10, pool=10),
+            # Host NO_PROXY entries like "[::1]" break httpx URLPattern parsing;
+            # the crawler always connects directly, so ignore environment proxies.
+            trust_env=False,
         )
 
     @property
