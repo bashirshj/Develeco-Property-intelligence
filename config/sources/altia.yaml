@@ -9,6 +9,8 @@ listing_url_patterns:
   - ^https://www\.altia\.com\.cy/property/[1-9][0-9]*/[a-z0-9]+(?:-[a-z0-9]+)*$
 pagination_url_patterns:
   - ^https://www\.altia\.com\.cy/properties\?availability_status%5B%5D=x_available&main_category=buy&p=[1-9][0-9]*&type%5B%5D=x_apartment&type%5B%5D=x_house&type%5B%5D=x_plot&type%5B%5D=x_field&view=list$
+backfill_url_templates:
+  - https://www.altia.com.cy/properties?main_category=buy&availability_status%5B%5D=x_available&type%5B%5D=x_apartment&type%5B%5D=x_house&type%5B%5D=x_plot&type%5B%5D=x_field&p={page}&view=list
 render_mode: http
 user_agent: RealEstateCrawler/0.1
 request_delay_seconds: 3.0

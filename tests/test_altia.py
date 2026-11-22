@@ -596,6 +596,23 @@ def test_offer_accepted_cards_are_never_discovered() -> None:
     assert all(link.page_type == PageType.PAGINATION for link in links)
 
 
+def test_unclassifiable_card_does_not_abort_the_rest_of_the_catalogue() -> None:
+    soup = _catalogue()
+    heading = _tag(soup, ".properties-overview .item .details .headline h3")
+    heading.string = "Solar Investment Opportunity in Pano Deftera, Nicosia"
+
+    links = _discover(soup)
+
+    listing_ids = [
+        urlsplit(link.url).path.split("/")[2]
+        for link in links
+        if link.page_type == PageType.LISTING
+    ]
+    assert "1726" not in listing_ids
+    assert listing_ids == ["31296", "42294", "42094", "6226", "5806", "831"]
+    assert len([link for link in links if link.page_type == PageType.PAGINATION]) == 1
+
+
 def test_discovery_ignores_map_records_and_unrelated_recommendations() -> None:
     soup = _catalogue()
     recommended = soup.new_tag("div", attrs={"class": "recommendations"})

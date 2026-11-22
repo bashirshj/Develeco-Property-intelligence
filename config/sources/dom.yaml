@@ -9,6 +9,8 @@ listing_url_patterns:
   - ^https://dom\.com\.cy/en/catalog/sale/[1-9][0-9]*/$
 pagination_url_patterns:
   - ^https://dom\.com\.cy/en/catalog/sale/\?page=[0-9]+$
+backfill_url_templates:
+  - https://dom.com.cy/en/catalog/sale/?page={page}
 render_mode: http
 user_agent: RealEstateCrawler/0.1
 request_delay_seconds: 3.0

@@ -10,7 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from real_estate_crawler.config import SourceConfig
-from real_estate_crawler.crawling.runner import CrawlSummary, run_crawl
+from real_estate_crawler.crawling.runner import (
+    CrawlSummary,
+    create_page_discovery,
+    run_crawl,
+)
 from real_estate_crawler.db import create_engine
 from real_estate_crawler.discovery import DiscoveredLink, PageDiscovery, page_number
 from real_estate_crawler.frontier import PageType, SourceUrlPolicy
@@ -85,10 +89,19 @@ class BackfillRun:
     plan: BackfillPlan | None
     summary: CrawlSummary | None
     cursor: BackfillCursor
+    stalled: bool = False
+    verified_through: int | None = None
 
 
 class BoundedPagination(PageDiscovery):
-    def __init__(self, source: SourceConfig, *, first_page: int, last_page: int) -> None:
+    def __init__(
+        self,
+        source: SourceConfig,
+        *,
+        first_page: int,
+        last_page: int,
+        inner: PageDiscovery | None = None,
+    ) -> None:
         if source.max_pagination_links_per_page == 0:
             raise ValueError("backfill requires pagination discovery for the source")
         if first_page < 1:
@@ -96,13 +109,21 @@ class BoundedPagination(PageDiscovery):
         if last_page < first_page:
             raise ValueError("last_page must not be before first_page")
         super().__init__(source)
+        # Sources with their own catalogue format (for example Altia's AJAX
+        # envelope) must keep using their adapter inside a backfill.
+        self._inner = inner or PageDiscovery(source)
         self._first_page = first_page
         self._last_page = last_page
         self._exhausted = False
+        self._verified_through: int | None = None
 
     @property
     def exhausted(self) -> bool:
         return self._exhausted
+
+    @property
+    def verified_through(self) -> int | None:
+        return self._verified_through
 
     def discover(
         self,
@@ -111,24 +132,35 @@ class BoundedPagination(PageDiscovery):
         page_type: PageType,
         content: bytes,
     ) -> tuple[DiscoveredLink, ...]:
-        links = super().discover(url=url, page_type=page_type, content=content)
+        links = self._inner.discover(url=url, page_type=page_type, content=content)
         if page_type != PageType.PAGINATION:
             return links
+        # Some catalogues redirect the first page URL to a clean path, dropping the
+        # page parameter; anchor such pages at the chunk's start instead of losing
+        # every forward link.
         current = page_number(url)
+        if current is None:
+            current = self._first_page
         listings = tuple(link for link in links if link.page_type == PageType.LISTING)
-        paging = tuple(link for link in links if link.page_type == PageType.PAGINATION)
-        if current is not None and (not listings or not paging):
-            # No listings means we walked past the catalogue; no forward page link
-            # means this was the catalogue's last page. Either way, stop here.
+        if listings:
+            self._verified_through = max(self._verified_through or 0, current)
+        forward = tuple(
+            link
+            for link in links
+            if link.page_type == PageType.PAGINATION
+            and (number := page_number(link.url)) is not None
+            and number > current
+        )
+        if not listings or not forward:
+            # No listings means we walked past the catalogue; no forward page means
+            # this was the catalogue's last page. Either way, stop here.
             self._exhausted = True
         if self._exhausted:
             return listings
         bounded = tuple(
             link
-            for link in paging
-            if (number := page_number(link.url)) is not None
-            and current is not None
-            and current < number <= self._last_page
+            for link in forward
+            if (number := page_number(link.url)) is not None and number <= self._last_page
         )
         return (*listings, *bounded)
 
@@ -181,7 +213,12 @@ async def run_backfill(
     template = templates[index]
     start = start_page if start_page is not None else cursor.next_page
     plan = BackfillPlan(start_page=start, pages=pages)
-    discovery = BoundedPagination(source, first_page=plan.start_page, last_page=plan.end_page)
+    discovery = BoundedPagination(
+        source,
+        first_page=plan.start_page,
+        last_page=plan.end_page,
+        inner=create_page_discovery(source),
+    )
     seed_url = SourceUrlPolicy(source).canonicalize(
         template.format(page=start), PageType.PAGINATION
     )
@@ -195,11 +232,20 @@ async def run_backfill(
         )
 
     if summary.blocked:
-        next_index, next_page, complete = index, start, False
+        next_index, next_page, complete, stalled = index, start, False, False
     elif discovery.exhausted:
-        next_index, next_page, complete = index + 1, 1, index + 1 >= len(templates)
+        next_index, next_page, complete, stalled = index + 1, 1, index + 1 >= len(templates), False
+    elif summary.discovered <= 1:
+        # The seed page never parsed, so nothing in the range was verified; skipping
+        # ahead would silently drop every listing on these pages.
+        next_index, next_page, complete, stalled = index, start, False, True
+    elif discovery.verified_through is not None and discovery.verified_through < plan.end_page:
+        # The walk stopped before the chunk end (a page failed to parse or offered no
+        # forward link) without reaching the catalogue end. Advancing would skip the
+        # unfetched pages, so hold the cursor where the range started.
+        next_index, next_page, complete, stalled = index, start, False, True
     else:
-        next_index, next_page, complete = index, plan.end_page + 1, False
+        next_index, next_page, complete, stalled = index, plan.end_page + 1, False, False
     updated = BackfillCursor(
         source_id=source.id,
         catalogue_index=next_index,
@@ -218,6 +264,8 @@ async def run_backfill(
         plan=plan,
         summary=summary,
         cursor=updated,
+        stalled=stalled,
+        verified_through=discovery.verified_through,
     )
 
 

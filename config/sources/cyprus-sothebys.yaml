@@ -9,6 +9,8 @@ listing_url_patterns:
   - ^https://www\.cyprus-sothebysrealty\.com/property/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*-(?:pr|f|p)[1-9][0-9]*$
 pagination_url_patterns:
   - ^https://www\.cyprus-sothebysrealty\.com/property\?page=[0-9]+$
+backfill_url_templates:
+  - https://www.cyprus-sothebysrealty.com/property?page={page}
 render_mode: http
 user_agent: RealEstateCrawler/0.1
 request_delay_seconds: 6.0

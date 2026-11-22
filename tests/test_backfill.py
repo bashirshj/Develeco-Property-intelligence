@@ -7,8 +7,9 @@ from uuid import UUID
 
 import pytest
 
-from real_estate_crawler.config import SourceConfig
+from real_estate_crawler.config import SourceConfig, load_source_configs
 from real_estate_crawler.crawling import backfill
+from real_estate_crawler.crawling.altia import AltiaDiscovery
 from real_estate_crawler.crawling.backfill import (
     BackfillCursor,
     BackfillCursorStore,
@@ -16,7 +17,8 @@ from real_estate_crawler.crawling.backfill import (
     run_backfill,
 )
 from real_estate_crawler.crawling.runner import CrawlSummary
-from real_estate_crawler.frontier import PageType
+from real_estate_crawler.discovery import page_number
+from real_estate_crawler.frontier import PageType, SourceUrlPolicy
 from real_estate_crawler.settings import Settings
 
 JOB = UUID("00000000-0000-0000-0000-00000000000b")
@@ -90,6 +92,26 @@ def test_backfill_pagination_stops_at_the_range_bound(source_data: dict[str, Any
     )
 
     assert [link.url for link in links] == ["https://example.com/properties/home"]
+    assert not discovery.exhausted
+
+
+def test_backfill_pagination_survives_a_redirect_to_a_clean_path(
+    source_data: dict[str, Any],
+) -> None:
+    discovery = BoundedPagination(_source(source_data), first_page=5, last_page=8)
+
+    links = discovery.discover(
+        url="https://example.com/properties",
+        page_type=PageType.PAGINATION,
+        content=_content(range(1, 11), listing=True),
+    )
+
+    assert [link.url for link in links] == [
+        "https://example.com/properties/home",
+        "https://example.com/properties?page=6",
+        "https://example.com/properties?page=7",
+        "https://example.com/properties?page=8",
+    ]
     assert not discovery.exhausted
 
 
@@ -185,6 +207,105 @@ async def test_backfill_resumes_from_the_saved_cursor(
     assert run.cursor.next_page == 9
 
 
+@pytest.mark.parametrize(
+    ("source_id", "template"),
+    [
+        ("cyprus-sothebys", "https://www.cyprus-sothebysrealty.com/property?page={page}"),
+        ("dom", "https://dom.com.cy/en/catalog/sale/?page={page}"),
+        (
+            "altia",
+            "https://www.altia.com.cy/properties?main_category=buy"
+            "&availability_status%5B%5D=x_available&type%5B%5D=x_apartment"
+            "&type%5B%5D=x_house&type%5B%5D=x_plot&type%5B%5D=x_field"
+            "&p={page}&view=list",
+        ),
+    ],
+)
+def test_shipped_sources_resume_a_backfill(source_id: str, template: str) -> None:
+    source = load_source_configs(Path("config/sources"))[source_id]
+    assert source.backfill_url_templates == (template,)
+
+    policy = SourceUrlPolicy(source)
+    second = policy.canonicalize(template.format(page=2), PageType.PAGINATION)
+    third = policy.canonicalize(template.format(page=3), PageType.PAGINATION)
+
+    assert page_number(second) == 2
+    assert page_number(third) == 3
+
+
+def test_backfill_pagination_keeps_the_chunk_open_past_its_bound(
+    source_data: dict[str, Any],
+) -> None:
+    discovery = BoundedPagination(_source(source_data), first_page=1, last_page=2)
+
+    links = discovery.discover(
+        url="https://example.com/properties?page=2",
+        page_type=PageType.PAGINATION,
+        content=_content(range(1, 4), listing=True),
+    )
+
+    # Page 3 is the only forward link and falls outside the chunk; the catalogue is
+    # not over, so the cursor must advance to page 3 rather than skipping to the end.
+    assert [link.url for link in links] == ["https://example.com/properties/home"]
+    assert not discovery.exhausted
+
+
+def test_altia_backfill_reads_the_ajax_catalogue() -> None:
+    source = load_source_configs(Path("config/sources"))["altia"]
+    policy = SourceUrlPolicy(source)
+    discovery = BoundedPagination(source, first_page=1, last_page=2, inner=AltiaDiscovery(source))
+
+    seed = policy.canonicalize(source.backfill_url_templates[0].format(page=1), PageType.PAGINATION)
+    links = discovery.discover(
+        url=seed,
+        page_type=PageType.PAGINATION,
+        content=(Path("tests/fixtures/altia/available-page-1.json").read_bytes()),
+    )
+
+    listings = [link for link in links if link.page_type == PageType.LISTING]
+    paging = [link for link in links if link.page_type == PageType.PAGINATION]
+    assert len(listings) == 7
+    assert [page_number(link.url) for link in paging] == [2]
+    assert not discovery.exhausted
+
+    page_two = policy.canonicalize(
+        source.backfill_url_templates[0].format(page=2), PageType.PAGINATION
+    )
+    links = discovery.discover(
+        url=page_two,
+        page_type=PageType.PAGINATION,
+        content=Path("tests/fixtures/altia/catalogue-page-2.json").read_bytes(),
+    )
+
+    assert not [link for link in links if link.page_type == PageType.PAGINATION]
+    assert not discovery.exhausted
+
+
+def test_sothebys_config_backfills_through_the_catalogue() -> None:
+    source = load_source_configs(Path("config/sources"))["cyprus-sothebys"]
+
+    discovery = BoundedPagination(source, first_page=26, last_page=40)
+    anchors = (
+        "".join(
+            f'<a href="https://www.cyprus-sothebysrealty.com/property?page={page}">{page}</a>'
+            for page in range(20, 46)
+        )
+        + '<a href="https://www.cyprus-sothebysrealty.com/property/villa-aphrodite-f123">villa</a>'
+    )
+
+    links = discovery.discover(
+        url="https://www.cyprus-sothebysrealty.com/property?page=26",
+        page_type=PageType.PAGINATION,
+        content=anchors.encode(),
+    )
+
+    assert [link.url for link in links] == [
+        "https://www.cyprus-sothebysrealty.com/property/villa-aphrodite-f123",
+        *(f"https://www.cyprus-sothebysrealty.com/property?page={page}" for page in range(27, 37)),
+    ]
+    assert not discovery.exhausted
+
+
 async def test_complete_catalogue_does_not_fetch_again(
     tmp_path: Path,
     source_data: dict[str, Any],
@@ -219,6 +340,58 @@ async def test_blocked_source_keeps_the_cursor(
 
     run = await run_backfill(_source(source_data), Settings(backfill_directory=tmp_path), pages=3)
 
+    assert run.cursor.next_page == 1
+    assert not run.cursor.complete
+
+
+async def test_unfetched_catalogue_page_keeps_the_cursor(
+    tmp_path: Path,
+    source_data: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fake_crawl(*args: Any, **kwargs: Any) -> CrawlSummary:
+        # Only the seed URL was queued, and it never parsed.
+        return CrawlSummary(job_id=JOB, discovered=1, completed=0, failed=1)
+
+    monkeypatch.setattr(backfill, "run_crawl", fake_crawl)
+    monkeypatch.setattr(backfill, "_source_lock", _unlocked)
+
+    run = await run_backfill(_source(source_data), Settings(backfill_directory=tmp_path), pages=2)
+
+    assert run.stalled
+    assert run.cursor.next_page == 1
+    assert not run.cursor.complete
+    assert BackfillCursorStore(tmp_path).load("example") == run.cursor
+
+
+async def test_backfill_holds_the_cursor_when_the_walk_stops_early(
+    tmp_path: Path,
+    source_data: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fake_crawl(
+        source: SourceConfig,
+        settings: Settings,
+        *,
+        seeds: Any,
+        discovery: BoundedPagination,
+        max_items: int,
+    ) -> CrawlSummary:
+        # Page 2 was reached, but the walk then stopped well before the chunk end.
+        discovery.discover(
+            url=seeds[0][0],
+            page_type=PageType.PAGINATION,
+            content=_content(range(1, 3), listing=True),
+        )
+        return CrawlSummary(job_id=JOB, discovered=6, completed=5, failed=1)
+
+    monkeypatch.setattr(backfill, "run_crawl", fake_crawl)
+    monkeypatch.setattr(backfill, "_source_lock", _unlocked)
+
+    run = await run_backfill(_source(source_data), Settings(backfill_directory=tmp_path), pages=5)
+
+    assert run.stalled
+    assert run.verified_through == 1
     assert run.cursor.next_page == 1
     assert not run.cursor.complete
 

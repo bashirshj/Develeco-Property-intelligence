@@ -162,7 +162,9 @@ class AltiaDiscovery(PageDiscovery):
                 _category(title)
                 _asking_price(_one(box, ":scope > .details > .top", "price"))
             except _Rejected as exc:
-                if exc.code == "excluded_listing":
+                # A card whose title names no property type would be rejected by the
+                # parser too; one odd card must not abort the rest of the catalogue.
+                if exc.code in {"excluded_listing", "not_listing"}:
                     continue
                 raise
             links.append(DiscoveredLink(listing_url, PageType.LISTING))
