@@ -1,11 +1,13 @@
 import argparse
 import asyncio
 import logging
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
 from real_estate_crawler.config import SourceConfig, SourceConfigError, load_source_configs
 from real_estate_crawler.crawling import BackfillBusyError, CrawlSummary, run_backfill, run_crawl
+from real_estate_crawler.crawling.maintenance import SourceOutcome, maintain_sources
 from real_estate_crawler.settings import Settings
 
 
@@ -33,6 +35,15 @@ def build_parser() -> argparse.ArgumentParser:
     user.add_argument("--admin", action="store_true")
     reindex = subparsers.add_parser("reindex-metrics")
     reindex.add_argument("--batch-size", type=int, default=500)
+    maintain = subparsers.add_parser(
+        "maintain", help="Backfill or delta-crawl every enabled source, then reindex metrics"
+    )
+    maintain.add_argument("--source", action="append", dest="sources", help="Limit to source ID(s)")
+    maintain.add_argument("--pages", type=int, default=5, help="Catalogue pages per backfill run")
+    maintain.add_argument("--loop-minutes", type=int, default=0, help="Repeat forever at this interval")
+    maintain.add_argument("--cooldown-hours", type=float, default=6.0)
+    maintain.add_argument("--no-reindex", action="store_true")
+    maintain.add_argument("--directory", type=Path)
     return parser
 
 
@@ -241,6 +252,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "the source stopped the crawl."
             )
             return 1
+        if run.stalled:
+            if run.verified_through is None:
+                detail = "no catalogue page in the range was fetched, so nothing could be verified."
+            else:
+                detail = (
+                    f"the walk stopped at page {run.verified_through} before the end of the "
+                    "range, so the remaining pages were not verified."
+                )
+            print(f"Cursor unchanged at page {run.cursor.next_page} in {run.catalogue}: {detail}")
+            return 1
         if run.cursor.complete:
             print(f"All {run.catalogue_count} catalogue(s) complete.")
         else:
@@ -249,6 +270,58 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"{run.catalogue_count}, page {run.cursor.next_page}."
             )
         return 0
+
+    if args.command == "maintain":
+        if args.pages < 1:
+            parser.exit(2, "--pages must be at least 1\n")
+        if args.loop_minutes < 0:
+            parser.exit(2, "--loop-minutes cannot be negative\n")
+        if args.cooldown_hours <= 0:
+            parser.exit(2, "--cooldown-hours must be positive\n")
+        directory = args.directory or Settings().source_directory
+        try:
+            sources = load_source_configs(directory)
+        except SourceConfigError as exc:
+            parser.exit(1, f"Configuration error: {exc}\n")
+        unknown = set(args.sources or ()) - set(sources)
+        if unknown:
+            parser.exit(1, f"Unknown source(s): {', '.join(sorted(unknown))}\n")
+        selected = [
+            source
+            for source in sources.values()
+            if source.enabled and (not args.sources or source.id in args.sources)
+        ]
+        if not selected:
+            parser.exit(1, "No enabled sources selected.\n")
+        _configure_logging()
+        outcomes: list[SourceOutcome] = []
+        while True:
+            outcomes = asyncio.run(
+                maintain_sources(
+                    selected,
+                    Settings(),
+                    pages=args.pages,
+                    cooldown_hours=args.cooldown_hours,
+                )
+            )
+            for outcome in outcomes:
+                print(
+                    f"{outcome.source_id}: {outcome.mode}, {outcome.discovered} discovered, "
+                    f"{outcome.completed} completed, {outcome.failed} failed. {outcome.detail}",
+                    flush=True,
+                )
+            if not args.no_reindex and any(outcome.completed for outcome in outcomes):
+                records, observations = asyncio.run(_reindex_metrics(500))
+                print(
+                    f"Reindexed metrics for {records} listing(s) and "
+                    f"{observations} observation(s).",
+                    flush=True,
+                )
+            if args.loop_minutes == 0:
+                break
+            print(f"Next collection pass in {args.loop_minutes} minute(s).", flush=True)
+            time.sleep(args.loop_minutes * 60)
+        return 1 if any(outcome.mode == "error" for outcome in outcomes) else 0
 
     if args.command == "reindex-metrics":
         if args.batch_size < 1:

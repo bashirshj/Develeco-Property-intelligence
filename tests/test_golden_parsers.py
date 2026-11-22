@@ -41,6 +41,7 @@ CASES: dict[str, tuple[str, ...]] = {
         "cyprus_portals/home-maisonette.html",
         "cyprus_portals/home-penthouse.html",
     ),
+    "index-cy": ("index-cy/plot.html",),
 }
 
 

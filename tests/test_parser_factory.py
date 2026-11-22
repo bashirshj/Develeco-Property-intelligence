@@ -4,6 +4,7 @@ from real_estate_crawler.config import SourceConfig
 from real_estate_crawler.crawling.runner import create_page_discovery, create_parser_pipeline
 from real_estate_crawler.discovery import PageDiscovery
 from real_estate_crawler.parsing.cyprus_portals import DomParser, HomeParser
+from real_estate_crawler.parsing.index_cy import IndexCyParser
 from real_estate_crawler.parsing.pafilia import PafiliaParser
 from real_estate_crawler.parsing.registry import UnknownParserError
 from real_estate_crawler.parsing.sothebys import SothebysParser
@@ -30,6 +31,7 @@ def _source(source_id: str, parser: str) -> SourceConfig:
         ("home-cy", "home_cy", HomeParser),
         ("cyprus-sothebys", "sothebys", SothebysParser),
         ("pafilia", "pafilia", PafiliaParser),
+        ("index-cy", "index_cy", IndexCyParser),
     ],
 )
 def test_factory_registers_each_verified_adapter(

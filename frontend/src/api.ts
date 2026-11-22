@@ -78,6 +78,7 @@ const SOURCE_LABELS: Record<string, string> = {
   'home-cy': 'HOME.cy',
   'cyprus-sothebys': "Cyprus Sotheby's",
   altia: 'Altia',
+  'index-cy': 'INDEX.cy',
   foxrealty: 'Fox Realty',
   pafilia: 'Pafilia',
 };

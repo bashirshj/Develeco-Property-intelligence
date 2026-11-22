@@ -12,7 +12,7 @@ from real_estate_crawler.frontier import (
     UrlNotAllowedError,
 )
 
-_PAGE_PARAMETERS = frozenset({"page", "p"})
+_PAGE_PARAMETERS = frozenset({"page", "p", "pg"})
 
 
 @dataclass(frozen=True)

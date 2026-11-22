@@ -94,6 +94,10 @@ def create_parser_pipeline(source: SourceConfig) -> ParserPipeline:
                 from real_estate_crawler.parsing.foxrealty import FoxRealtyParser
 
                 parser = FoxRealtyParser()
+            case ("index-cy", "index_cy"):
+                from real_estate_crawler.parsing.index_cy import IndexCyParser
+
+                parser = IndexCyParser()
             case ("pafilia", "pafilia"):
                 from real_estate_crawler.parsing.pafilia import PafiliaParser
 

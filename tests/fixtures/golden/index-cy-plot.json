@@ -1,0 +1,36 @@
+{
+  "parser_name": "index_cy",
+  "listing": {
+    "source_id": "index-cy",
+    "source_listing_id": "10030329",
+    "canonical_url": "https://index.cy/sale/10030329-2635sqm-plot-for-sale-in-germasogeia-limassol-district/",
+    "property_type": "land",
+    "status": "for_sale",
+    "price": "1318000",
+    "currency": "EUR",
+    "bedrooms": null,
+    "bathrooms": null,
+    "living_area": null,
+    "living_area_unit": null,
+    "address": {
+      "street_address": null,
+      "unit": null,
+      "locality": "Germasogeia",
+      "region": "Limassol",
+      "postal_code": null,
+      "country": "CY"
+    },
+    "latitude": "34.725563",
+    "longitude": "33.06814",
+    "source_updated_at": "2026-05-30T09:12:03+03:00",
+    "source_payload": {
+      "name": "2,635m² Plot for Sale in Germasogeia, Limassol District",
+      "category": "Land and Plots",
+      "property_details": {
+        "reference": "31241",
+        "plot_area_sqm": 2635.0
+      }
+    }
+  },
+  "issues": []
+}
