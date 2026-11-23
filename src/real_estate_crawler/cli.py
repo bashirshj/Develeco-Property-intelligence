@@ -40,10 +40,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     maintain.add_argument("--source", action="append", dest="sources", help="Limit to source ID(s)")
     maintain.add_argument("--pages", type=int, default=5, help="Catalogue pages per backfill run")
-    maintain.add_argument("--loop-minutes", type=int, default=0, help="Repeat forever at this interval")
+    maintain.add_argument(
+        "--loop-minutes", type=int, default=0, help="Repeat forever at this interval"
+    )
     maintain.add_argument("--cooldown-hours", type=float, default=6.0)
     maintain.add_argument("--no-reindex", action="store_true")
     maintain.add_argument("--directory", type=Path)
+    market = subparsers.add_parser("market-report", help="Export observed asking-market statistics")
+    market.add_argument(
+        "--group-by", choices=("district", "city", "area", "neighbourhood"), default="area"
+    )
+    market.add_argument("--district")
+    market.add_argument("--asset-type", choices=("apartment", "house", "land"))
+    market.add_argument("--currency", default="EUR")
+    market.add_argument("--max-age-days", type=int, default=30)
+    market.add_argument("--min-samples", type=int, default=10)
+    market.add_argument("--geography", type=Path, help="Reviewed market-place registry JSON")
+    market.add_argument("--format", choices=("json", "csv"), default="json")
+    market.add_argument(
+        "--out", type=Path, help="New output file; existing files are never overwritten"
+    )
     return parser
 
 
@@ -147,6 +163,43 @@ async def _reindex_metrics(batch_size: int) -> tuple[int, int]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "market-report":
+        import json
+
+        from real_estate_crawler.geography import MarketGeography
+        from real_estate_crawler.market import MarketFilters, market_csv, report_from_database
+
+        try:
+            filters = MarketFilters(
+                group_by=args.group_by,
+                district=args.district,
+                asset_type=args.asset_type,
+                currency=args.currency,
+                max_age_days=args.max_age_days,
+                min_samples=args.min_samples,
+            )
+            geography = (
+                MarketGeography.model_validate_json(args.geography.read_text(encoding="utf-8"))
+                if args.geography is not None
+                else None
+            )
+        except (OSError, ValueError) as exc:
+            parser.exit(2, f"Invalid market-report input: {exc}\n")
+        if args.out is not None and args.out.exists():
+            parser.exit(2, "Output already exists; choose a new --out path.\n")
+        report = asyncio.run(report_from_database(Settings(), filters, geography=geography))
+        output = market_csv(report) if args.format == "csv" else json.dumps(report, indent=2)
+        if args.out is None:
+            print(output)
+        else:
+            try:
+                with args.out.open("x", encoding="utf-8", newline="") as handle:
+                    handle.write(output)
+            except OSError as exc:
+                parser.exit(1, f"Could not write market report: {exc}\n")
+            print(f"Exported {len(report['statistics'])} statistical cells to {args.out}.")
+        return 0
 
     if args.command == "serve":
         import uvicorn

@@ -1,5 +1,16 @@
 import re
 import unicodedata
+from typing import Annotated, Literal, Self
+
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    PrivateAttr,
+    StringConstraints,
+    model_validator,
+)
 
 DISTRICTS = {"Nicosia", "Limassol", "Larnaca", "Paphos", "Famagusta", "Kyrenia"}
 
@@ -112,3 +123,168 @@ def canonical_area(text: str | None, district: str | None) -> str | None:
     if not cleaned or _is_district_segment(cleaned, district):
         return None
     return QUARTER_ALIASES.get(normalized(cleaned), cleaned)
+
+
+PlaceKind = Literal["city", "area", "neighbourhood"]
+
+_MarketText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+_MarketPlaceId = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=128, pattern=r"^[a-z0-9]+(?:[:-][a-z0-9]+)*$"),
+]
+_MarketSourceId = Annotated[
+    str, StringConstraints(min_length=1, max_length=63, pattern=r"^[a-z0-9][a-z0-9-]*$")
+]
+
+
+def _market_district(value: str) -> str:
+    if value not in DISTRICTS:
+        raise ValueError("Market district must be one of DISTRICTS")
+    return value
+
+
+_MarketDistrict = Annotated[str, AfterValidator(_market_district)]
+
+
+class MarketPlace(BaseModel):
+    """A cited, reviewed market grouping, not an official boundary or municipality."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: _MarketPlaceId
+    name: _MarketText
+    kind: PlaceKind
+    district: _MarketDistrict
+    parent_id: _MarketPlaceId | None = None
+    source_reference: _MarketText
+
+
+class MarketAlias(BaseModel):
+    """A cited raw locality crosswalk; None source_id explicitly covers all sources."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    district: _MarketDistrict
+    locality: _MarketText
+    source_id: _MarketSourceId | None = None
+    place_id: _MarketPlaceId
+    source_reference: _MarketText
+
+
+class MarketGeography(BaseModel):
+    """Reviewed labels do not establish official boundaries or exact property positions."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    version: _MarketText
+    reviewed_by: _MarketText
+    reviewed_at: AwareDatetime
+    places: tuple[MarketPlace, ...]
+    aliases: tuple[MarketAlias, ...]
+
+    _places_by_id: dict[str, MarketPlace] = PrivateAttr(default_factory=dict)
+    _aliases_by_key: dict[tuple[str, str, str | None], MarketAlias] = PrivateAttr(
+        default_factory=dict
+    )
+
+    @model_validator(mode="after")
+    def validate_hierarchy(self) -> Self:
+        places: dict[str, MarketPlace] = {}
+        for place in self.places:
+            if place.id in places:
+                raise ValueError(f"Duplicate market place ID: {place.id}")
+            places[place.id] = place
+
+        for place in self.places:
+            if place.parent_id is not None:
+                parent = places.get(place.parent_id)
+                if parent is None:
+                    raise ValueError(f"Missing parent for market place: {place.id}")
+                if parent.district != place.district:
+                    raise ValueError(f"Cross-district parent for market place: {place.id}")
+
+        checked: set[str] = set()
+        for place in self.places:
+            path: set[str] = set()
+            current: str | None = place.id
+            while current is not None and current not in checked:
+                if current in path:
+                    raise ValueError(f"Parent cycle in market geography: {current}")
+                path.add(current)
+                current = places[current].parent_id
+            checked.update(path)
+
+        for place in self.places:
+            parent = places[place.parent_id] if place.parent_id is not None else None
+            if place.kind == "city" and parent is not None:
+                raise ValueError(f"Market city must have no parent: {place.id}")
+            if place.kind == "area" and parent is not None and parent.kind != "city":
+                raise ValueError(f"Market area parent must be a city: {place.id}")
+            if place.kind == "neighbourhood" and (
+                parent is None or parent.kind not in {"city", "area"}
+            ):
+                raise ValueError(f"Market neighbourhood needs an area or city parent: {place.id}")
+
+        aliases: dict[tuple[str, str, str | None], MarketAlias] = {}
+        for alias in self.aliases:
+            target = places.get(alias.place_id)
+            if target is None:
+                raise ValueError(f"Missing alias market place: {alias.place_id}")
+            if target.district != alias.district:
+                raise ValueError(f"Cross-district alias for market place: {alias.place_id}")
+            key = (normalized(alias.district), normalized(alias.locality), alias.source_id)
+            if key in aliases:
+                raise ValueError(f"Duplicate normalized market alias: {alias.locality}")
+            aliases[key] = alias
+
+        for (district, locality, source_id), alias in aliases.items():
+            global_alias = aliases.get((district, locality, None))
+            if (
+                source_id is not None
+                and global_alias is not None
+                and alias.place_id != global_alias.place_id
+            ):
+                raise ValueError(f"Conflicting global and source-specific alias: {alias.locality}")
+
+        self._places_by_id = places
+        self._aliases_by_key = aliases
+        return self
+
+    def _matched_alias(
+        self, *, district: str | None, locality: str | None, source_id: str
+    ) -> MarketAlias | None:
+        if (
+            not isinstance(district, str)
+            or not isinstance(locality, str)
+            or not isinstance(source_id, str)
+            or not source_id.strip()
+        ):
+            return None
+        district_key, locality_key = normalized(district), normalized(locality)
+        if not district_key or not locality_key:
+            return None
+        return self._aliases_by_key.get(
+            (district_key, locality_key, source_id)
+        ) or self._aliases_by_key.get((district_key, locality_key, None))
+
+    def resolve(
+        self, *, district: str | None, locality: str | None, source_id: str
+    ) -> dict[PlaceKind, MarketPlace]:
+        """Return only the matched place and its explicitly reviewed ancestors."""
+        alias = self._matched_alias(district=district, locality=locality, source_id=source_id)
+        if alias is None:
+            return {}
+        lineage: dict[PlaceKind, MarketPlace] = {}
+        place = self._places_by_id[alias.place_id]
+        while True:
+            lineage[place.kind] = place
+            if place.parent_id is None:
+                return lineage
+            place = self._places_by_id[place.parent_id]
+
+    def assignment_reference(
+        self, *, district: str | None, locality: str | None, source_id: str
+    ) -> str | None:
+        """Return the matched crosswalk citation, not the place's own citation."""
+        alias = self._matched_alias(district=district, locality=locality, source_id=source_id)
+        return alias.source_reference if alias is not None else None

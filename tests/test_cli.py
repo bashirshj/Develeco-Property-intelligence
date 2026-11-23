@@ -145,3 +145,74 @@ def test_crawl_does_not_start_while_backfill_owns_source(
     assert caught.value.code == 1
     assert "already running" in capsys.readouterr().err
     crawl.assert_not_awaited()
+
+
+def test_market_report_command_exports_without_crawling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import json
+    from unittest.mock import AsyncMock
+
+    from real_estate_crawler.market import MarketFilters, market_report
+
+    async def fake_report(settings: Settings, filters: MarketFilters, *, geography: object) -> dict:
+        assert filters.group_by == "district"
+        assert filters.asset_type == "land"
+        assert geography is None
+        return market_report([], filters)
+
+    crawl = AsyncMock()
+    monkeypatch.setattr("real_estate_crawler.market.report_from_database", fake_report)
+    monkeypatch.setattr("real_estate_crawler.cli.run_crawl", crawl)
+    output = tmp_path / "market.json"
+    assert (
+        main(
+            [
+                "market-report",
+                "--group-by",
+                "district",
+                "--asset-type",
+                "land",
+                "--out",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    assert json.loads(output.read_text(encoding="utf-8"))["coverage"]["property_group_count"] == 0
+    assert "Exported 0 statistical cells" in capsys.readouterr().out
+    crawl.assert_not_awaited()
+
+
+def test_market_report_never_overwrites_existing_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from unittest.mock import AsyncMock
+
+    report = AsyncMock()
+    monkeypatch.setattr("real_estate_crawler.market.report_from_database", report)
+    output = tmp_path / "existing.json"
+    output.write_text("original", encoding="utf-8")
+    with pytest.raises(SystemExit) as caught:
+        main(["market-report", "--out", str(output)])
+    assert caught.value.code == 2
+    assert "already exists" in capsys.readouterr().err
+    assert output.read_text(encoding="utf-8") == "original"
+    report.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "arguments", [["--min-samples", "4"], ["--max-age-days", "0"], ["--district", "Invented"]]
+)
+def test_market_report_rejects_invalid_filters_before_database_read(
+    arguments: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from unittest.mock import AsyncMock
+
+    report = AsyncMock()
+    monkeypatch.setattr("real_estate_crawler.market.report_from_database", report)
+    with pytest.raises(SystemExit) as caught:
+        main(["market-report", *arguments])
+    assert caught.value.code == 2
+    assert "Invalid market-report input" in capsys.readouterr().err
+    report.assert_not_awaited()
