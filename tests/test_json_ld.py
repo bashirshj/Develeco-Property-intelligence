@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -10,6 +11,7 @@ from real_estate_crawler.parsing import (
     ParserInput,
     PropertyType,
 )
+from real_estate_crawler.parsing.quality import is_excluded
 
 FIXTURES = Path(__file__).parent / "fixtures" / "json_ld"
 
@@ -85,3 +87,95 @@ def test_reports_missing_json_ld() -> None:
 
     assert result.listing is None
     assert result.issues[0].code == "not_found"
+
+
+TITLE_URL = "https://example.com/property/1"
+
+
+def title_page(name: str, about: dict | None = None) -> ParseResult:
+    node: dict = {
+        "@context": "https://schema.org",
+        "@type": "RealEstateListing",
+        "url": TITLE_URL,
+        "name": name,
+        "identifier": "1",
+        "offers": {"@type": "Offer", "price": 100000, "priceCurrency": "EUR"},
+    }
+    if about is not None:
+        node["about"] = about
+    content = (
+        f'<html><head><script type="application/ld+json">{json.dumps(node)}</script>'
+        "</head><body></body></html>"
+    ).encode()
+    return JsonLdParser(source_id="example").parse(ParserInput(url=TITLE_URL, content=content))
+
+
+def test_title_supplies_the_type_when_the_graph_has_no_about_node() -> None:
+    result = title_page("House Agios Dometios, Nicosia")
+
+    assert result.listing is not None
+    assert result.listing.property_type == PropertyType.HOUSE
+
+
+def test_title_type_word_is_found_after_leading_adjectives() -> None:
+    result = title_page(
+        "Residential Plot, Mazotos, Larnaca",
+        {
+            "@type": "Place",
+            "additionalProperty": [
+                {"@type": "PropertyValue", "name": "Plot size", "value": 500, "unitCode": "MTK"}
+            ],
+        },
+    )
+
+    assert result.listing is not None
+    assert result.listing.property_type == PropertyType.LAND
+    assert result.listing.source_payload["property_details"]["plot_area_sqm"] == 500.0
+
+
+def test_graph_type_wins_over_a_bedroom_count_title() -> None:
+    result = title_page("2 Bedroom Apartment, Nicosia", {"@type": "House"})
+
+    assert result.listing is not None
+    assert result.listing.property_type == PropertyType.HOUSE
+
+
+def test_title_without_a_type_word_stays_unknown() -> None:
+    result = title_page("Investment Opportunity, Nicosia")
+
+    assert result.listing is not None
+    assert result.listing.property_type == PropertyType.UNKNOWN
+
+
+def test_commercial_titles_are_excluded_from_the_residential_scope() -> None:
+    for name in (
+        "Shop with Mezzanine, Metropolis Mall Area, Larnaca",
+        "Restaurant, For Sale, Paphos, Coral Bay",
+    ):
+        result = title_page(name)
+
+        assert result.listing is None, name
+        assert is_excluded(result), name
+        assert result.issues[0].field == "property_type"
+
+
+def test_commercial_is_excluded_even_when_a_plot_size_is_present() -> None:
+    result = title_page(
+        "Shop with Mezzanine, Larnaca",
+        {
+            "@type": "Place",
+            "additionalProperty": [
+                {"@type": "PropertyValue", "name": "Plot size", "value": 500, "unitCode": "MTK"}
+            ],
+        },
+    )
+
+    assert result.listing is None
+    assert is_excluded(result)
+
+
+def test_residential_title_word_before_a_commercial_one_is_kept() -> None:
+    result = title_page("House with Shop, Nicosia")
+
+    assert result.listing is not None
+    assert result.listing.property_type == PropertyType.HOUSE

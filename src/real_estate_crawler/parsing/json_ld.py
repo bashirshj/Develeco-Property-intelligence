@@ -32,6 +32,38 @@ _RESIDENCE_TYPES = frozenset(
 )
 _DEFAULT_SCHEMA_TYPES = _RESIDENCE_TYPES | {"LandParcel", "Product", "RealEstateListing"}
 _PLOT_LABELS = frozenset({"plotsize", "landsize", "plotarea", "landarea"})
+# Fox's title vocabulary, reused from the reviewed site-specific parser. Some listings
+# carry no about/type node at all, so the source's own title is the only type evidence.
+_TITLE_RESIDENTIAL_TYPES = {
+    "apartment": PropertyType.APARTMENT,
+    "studio": PropertyType.APARTMENT,
+    "penthouse": PropertyType.APARTMENT,
+    "house": PropertyType.HOUSE,
+    "villa": PropertyType.HOUSE,
+    "bungalow": PropertyType.HOUSE,
+    "maisonette": PropertyType.HOUSE,
+    "townhouse": PropertyType.TOWNHOUSE,
+    "plot": PropertyType.LAND,
+    "land": PropertyType.LAND,
+    "field": PropertyType.LAND,
+    "agricultural": PropertyType.LAND,
+}
+_TITLE_COMMERCIAL_WORDS = frozenset(
+    {
+        "shop",
+        "restaurant",
+        "office",
+        "warehouse",
+        "hotel",
+        "cafe",
+        "bar",
+        "store",
+        "showroom",
+        "factory",
+        "garage",
+        "parking",
+    }
+)
 _T = TypeVar("_T")
 
 
@@ -159,6 +191,18 @@ class JsonLdParser:
             _string(_find_value((residence, candidate), ("propertyType", "additionalType")))
             or " ".join(sorted(_node_types(residence)))
         )
+        if property_type is PropertyType.UNKNOWN:
+            title_type, commercial = _title_scope(_string(candidate.get("name")))
+            if commercial:
+                return None, [
+                    ParseIssue(
+                        "property_type",
+                        "excluded_listing",
+                        "commercial property outside the residential scope",
+                    )
+                ]
+            if title_type is not None:
+                property_type = title_type
         plot_subjects = (
             residence,
             *_related_nodes(_find_value((candidate,), ("about", "item", "mainEntity")), index),
@@ -402,6 +446,16 @@ def _property_type(value: str | None) -> PropertyType:
     if token in {"", "residence", "product", "realestatelisting"}:
         return PropertyType.UNKNOWN
     return PropertyType.OTHER
+
+
+def _title_scope(name: str | None) -> tuple[PropertyType | None, bool]:
+    """Leftmost type word in the source's own title: (residential type, is commercial)."""
+    for word in re.findall(r"[a-z]+", (name or "").lower()):
+        if word in _TITLE_COMMERCIAL_WORDS:
+            return None, True
+        if word in _TITLE_RESIDENTIAL_TYPES:
+            return _TITLE_RESIDENTIAL_TYPES[word], False
+    return None, False
 
 
 def _listing_status(value: str | None) -> ListingStatus:
