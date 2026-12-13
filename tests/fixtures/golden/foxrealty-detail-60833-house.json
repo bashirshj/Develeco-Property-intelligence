@@ -1,0 +1,154 @@
+{
+  "parser_name": "json_ld",
+  "listing": {
+    "source_id": "foxrealty",
+    "source_listing_id": "60833",
+    "canonical_url": "https://foxrealty.com.cy/property/60833/4-bedroom-detached-house-for-sale-lakatameia-archangelos-nicosia",
+    "property_type": "house",
+    "status": "for_sale",
+    "price": "825000",
+    "currency": "EUR",
+    "bedrooms": 4,
+    "bathrooms": "2",
+    "living_area": "249",
+    "living_area_unit": "square_meters",
+    "address": {
+      "street_address": null,
+      "unit": null,
+      "locality": "Lakatameia - Archangelos",
+      "region": "Nicosia",
+      "postal_code": null,
+      "country": "CY"
+    },
+    "latitude": null,
+    "longitude": null,
+    "source_updated_at": "2026-12-11T00:00:00Z",
+    "source_payload": {
+      "@type": "RealEstateListing",
+      "name": "4 Bedroom Detached House for Sale, Lakatameia - Archangelos, Nicosia",
+      "url": "https://foxrealty.com.cy/property/60833/4-bedroom-detached-house-for-sale-lakatameia-archangelos-nicosia",
+      "description": "Location: Set in one of Nicosia’s most beautiful residential areas, near the Pediaios River, combining tranquility with convenient city access. Close to…",
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/bcc0736e8a00a16a.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/bcc0736e8a00a16a.jpg",
+          "name": "4 Bedroom Detached House for Sale, Lakatameia - Archangelos, Nicosia — photo 1 of 4"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/dd5d0163a2a866db.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/dd5d0163a2a866db.jpg",
+          "name": "4 Bedroom Detached House for Sale, Lakatameia - Archangelos, Nicosia — photo 2 of 4"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/56c7b716be3de11d.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/56c7b716be3de11d.jpg",
+          "name": "4 Bedroom Detached House for Sale, Lakatameia - Archangelos, Nicosia — photo 3 of 4"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/90c139f7d3513787.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxizao94j2ouaf/90c139f7d3513787.jpg",
+          "name": "4 Bedroom Detached House for Sale, Lakatameia - Archangelos, Nicosia — photo 4 of 4"
+        }
+      ],
+      "datePosted": "2026-12-11",
+      "offers": {
+        "@type": "Offer",
+        "price": 825000,
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock",
+        "businessFunction": "http://purl.org/goodrelations/v1#Sell"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Lakatameia - Archangelos",
+        "addressRegion": "Nicosia",
+        "addressCountry": "CY"
+      },
+      "identifier": "60833",
+      "offeredBy": {
+        "@type": "RealEstateAgent",
+        "@id": "https://foxrealty.com.cy/contact-us#office-nicosia",
+        "name": "FOX Smart Estate Agency – Nicosia",
+        "telephone": "+357 22873380",
+        "url": "https://foxrealty.com.cy/contact-us"
+      },
+      "about": {
+        "@type": "House",
+        "numberOfBedrooms": 4,
+        "numberOfBathroomsTotal": 2,
+        "floorSize": {
+          "@type": "QuantitativeValue",
+          "value": 249,
+          "unitCode": "MTK"
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Central Heating",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Underfloor Heating",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Double Glazing",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Storage Room",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Garden",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Solar Panels",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Photovoltaics",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Yard",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Garden View",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Provision for Photovoltaics",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Master Bedroom",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "View",
+            "value": true
+          }
+        ]
+      }
+    }
+  },
+  "issues": []
+}

@@ -1,0 +1,91 @@
+{
+  "parser_name": "json_ld",
+  "listing": {
+    "source_id": "foxrealty",
+    "source_listing_id": "60816",
+    "canonical_url": "https://foxrealty.com.cy/property/60816/15385m-land-for-sale-larnaca-mazotos",
+    "property_type": "land",
+    "status": "for_sale",
+    "price": "450000",
+    "currency": "EUR",
+    "bedrooms": null,
+    "bathrooms": null,
+    "living_area": null,
+    "living_area_unit": null,
+    "address": {
+      "street_address": null,
+      "unit": null,
+      "locality": "Mazotos",
+      "region": "Larnaca",
+      "postal_code": null,
+      "country": "CY"
+    },
+    "latitude": null,
+    "longitude": null,
+    "source_updated_at": "2026-12-11T00:00:00Z",
+    "source_payload": {
+      "@type": "RealEstateListing",
+      "name": "15385m² Land, For Sale, Larnaca, Mazotos",
+      "url": "https://foxrealty.com.cy/property/60816/15385m-land-for-sale-larnaca-mazotos",
+      "description": "Residential Land of 15385m² For Sale in Mazotos. The property is in H3 zone and is suitable for up to 2 floor buildings, with 60% building density and…",
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxitse7ufdb15l/910fb0dcfb8ed80b.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxitse7ufdb15l/910fb0dcfb8ed80b.jpg",
+          "name": "15385m² Land, For Sale, Larnaca, Mazotos — photo 1 of 2"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxitse7ufdb15l/07c2bc767260ebb4.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxitse7ufdb15l/07c2bc767260ebb4.jpg",
+          "name": "15385m² Land, For Sale, Larnaca, Mazotos — photo 2 of 2"
+        }
+      ],
+      "datePosted": "2026-12-11",
+      "offers": {
+        "@type": "Offer",
+        "price": 450000,
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock",
+        "businessFunction": "http://purl.org/goodrelations/v1#Sell"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Mazotos",
+        "addressRegion": "Larnaca",
+        "addressCountry": "CY"
+      },
+      "identifier": "60816",
+      "offeredBy": {
+        "@type": "RealEstateAgent",
+        "@id": "https://foxrealty.com.cy/contact-us#office-larnaca-chrysopolitissa",
+        "name": "FOX Smart Estate Agency – Larnaca",
+        "telephone": "+357 24254747",
+        "url": "https://foxrealty.com.cy/contact-us"
+      },
+      "about": {
+        "@type": "Place",
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "Plot size",
+            "value": 15385,
+            "unitCode": "MTK"
+          }
+        ],
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Road Access",
+            "value": true
+          }
+        ]
+      },
+      "property_details": {
+        "plot_area_sqm": 15385.0
+      }
+    }
+  },
+  "issues": []
+}

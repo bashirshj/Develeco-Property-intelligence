@@ -1,0 +1,161 @@
+{
+  "parser_name": "json_ld",
+  "listing": {
+    "source_id": "foxrealty",
+    "source_listing_id": "60780",
+    "canonical_url": "https://foxrealty.com.cy/property/60780/2-bedroom-apartment-for-sale-lakatameia-anthoupoli-nicosia",
+    "property_type": "apartment",
+    "status": "for_sale",
+    "price": "190000",
+    "currency": "EUR",
+    "bedrooms": 2,
+    "bathrooms": "1",
+    "living_area": "77",
+    "living_area_unit": "square_meters",
+    "address": {
+      "street_address": null,
+      "unit": null,
+      "locality": "Lakatameia - Anthoupoli",
+      "region": "Nicosia",
+      "postal_code": null,
+      "country": "CY"
+    },
+    "latitude": null,
+    "longitude": null,
+    "source_updated_at": "2026-12-10T00:00:00Z",
+    "source_payload": {
+      "@type": "RealEstateListing",
+      "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia",
+      "url": "https://foxrealty.com.cy/property/60780/2-bedroom-apartment-for-sale-lakatameia-anthoupoli-nicosia",
+      "description": "Location ·This 2-bedroom furnished apartment is close to Agios Panteleimonas Church, in Archangelos, in Lakatamia, in Nicosia · Within walking distance…",
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/14ee893b1c574784-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/14ee893b1c574784-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 1 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/a238c21bf0eecf6a-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/a238c21bf0eecf6a-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 2 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/a8275abb32abe97f-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/a8275abb32abe97f-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 3 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/c5965cae9df3c9a6-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/c5965cae9df3c9a6-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 4 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/053d4241d60860c8-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/053d4241d60860c8-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 5 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/292409054a1bf57d-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/292409054a1bf57d-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 6 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/9f0603a53653a8d6-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/9f0603a53653a8d6-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 7 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/2aed8e2b5e309d31-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/2aed8e2b5e309d31-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 8 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/5d022bd3747cf8e1-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/5d022bd3747cf8e1-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 9 of 10"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/0171c7305ab4ca2d-c.jpg",
+          "contentUrl": "https://foxrealty.com.cy/img/portal-photos/prop_listing_listing_mxhn2ddvjcyozl/0171c7305ab4ca2d-c.jpg",
+          "name": "2 Bedroom Apartment for Sale, Lakatameia - Anthoupoli, Nicosia — photo 10 of 10"
+        }
+      ],
+      "datePosted": "2026-12-10",
+      "offers": {
+        "@type": "Offer",
+        "price": 190000,
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock",
+        "businessFunction": "http://purl.org/goodrelations/v1#Sell"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Lakatameia - Anthoupoli",
+        "addressRegion": "Nicosia",
+        "addressCountry": "CY"
+      },
+      "identifier": "60780",
+      "offeredBy": {
+        "@type": "RealEstateAgent",
+        "@id": "https://foxrealty.com.cy/contact-us#office-nicosia",
+        "name": "FOX Smart Estate Agency – Nicosia",
+        "telephone": "+357 22873380",
+        "url": "https://foxrealty.com.cy/contact-us"
+      },
+      "about": {
+        "@type": "Apartment",
+        "numberOfBedrooms": 2,
+        "numberOfBathroomsTotal": 1,
+        "floorSize": {
+          "@type": "QuantitativeValue",
+          "value": 77,
+          "unitCode": "MTK"
+        },
+        "yearBuilt": 2007,
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Air Conditioning",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Double Glazing",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Fireplace",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Solar Panels",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Elevator",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Furnished",
+            "value": true
+          }
+        ]
+      }
+    }
+  },
+  "issues": []
+}

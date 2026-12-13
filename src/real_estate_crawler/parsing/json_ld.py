@@ -31,6 +31,7 @@ _RESIDENCE_TYPES = frozenset(
     }
 )
 _DEFAULT_SCHEMA_TYPES = _RESIDENCE_TYPES | {"LandParcel", "Product", "RealEstateListing"}
+_PLOT_LABELS = frozenset({"plotsize", "landsize", "plotarea", "landarea"})
 _T = TypeVar("_T")
 
 
@@ -154,6 +155,24 @@ class JsonLdParser:
             or _string(_find_value((residence, candidate), ("floorSizeUnit", "livingAreaUnit")))
         )
 
+        property_type = _property_type(
+            _string(_find_value((residence, candidate), ("propertyType", "additionalType")))
+            or " ".join(sorted(_node_types(residence)))
+        )
+        plot_subjects = (
+            residence,
+            *_related_nodes(_find_value((candidate,), ("about", "item", "mainEntity")), index),
+            candidate,
+        )
+        plot_area = capture("plot_area_sqm", lambda: _plot_square_meters(plot_subjects))
+        if plot_area is not None and property_type is PropertyType.UNKNOWN:
+            property_type = PropertyType.LAND
+        payload = (
+            candidate
+            if plot_area is None
+            else {**candidate, "property_details": {"plot_area_sqm": float(plot_area)}}
+        )
+
         values: dict[str, Any] = {
             "source_id": self.source_id,
             "source_listing_id": _string(
@@ -174,10 +193,7 @@ class JsonLdParser:
                     base_url=document.url,
                 ),
             ),
-            "property_type": _property_type(
-                _string(_find_value((residence, candidate), ("propertyType", "additionalType")))
-                or " ".join(sorted(_node_types(residence)))
-            ),
+            "property_type": property_type,
             "status": _listing_status(
                 _string(_find_value(nodes, ("listingStatus", "status", "availability")))
             ),
@@ -223,7 +239,7 @@ class JsonLdParser:
                     )
                 ),
             ),
-            "source_payload": candidate,
+            "source_payload": payload,
         }
 
         try:
@@ -346,6 +362,23 @@ def _quantity_value(value: Any) -> Decimal | None:
     if value is None:
         return None
     return _decimal(value)
+
+
+def _plot_square_meters(nodes: tuple[dict[str, Any], ...]) -> Decimal | None:
+    for node in nodes:
+        entries = node.get("additionalProperty")
+        for entry in entries if isinstance(entries, list) else [entries]:
+            if not isinstance(entry, dict):
+                continue
+            if _token(_string(entry.get("name"))) not in _PLOT_LABELS:
+                continue
+            unit = _area_unit(_string(entry.get("unitCode")) or _string(entry.get("unitText")))
+            if unit is not AreaUnit.SQUARE_METERS:
+                continue
+            value = _decimal(entry.get("value"))
+            if value > 0:
+                return value
+    return None
 
 
 def _currency_from_price(value: Any) -> str | None:

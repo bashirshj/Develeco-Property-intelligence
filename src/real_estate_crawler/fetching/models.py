@@ -20,6 +20,7 @@ class FetchMetadata:
     content_sha256: str | None = None
     size_bytes: int | None = None
     stored_size_bytes: int | None = None
+    wire_bytes: int | None = None
     raw_object_reference: str | None = None
     error_type: str | None = None
     error_detail: str | None = None

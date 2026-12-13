@@ -1,0 +1,73 @@
+# FOX Smart Estate Agency — crawl policy
+# Section 1 of Irene's SEO/AI brief (2026-09-23): named rules rather than one
+# wildcard, so a legitimate search or AI crawler is never blocked by accident.
+#
+# A crawler obeys ONLY the most specific group that matches it, so every group
+# below repeats the Disallow lines. Filtered and paginated URLs are NOT blocked
+# here on purpose — blocking them hides deeper listings from discovery; the
+# duplicate-content problem they create is handled by the canonical tag instead
+# (brief sections 5 and 6).
+
+# --- Search engines -------------------------------------------------------
+User-agent: Googlebot
+Disallow: /wishlist
+Allow: /
+
+User-agent: Googlebot-Image
+Disallow: /wishlist
+Allow: /
+
+User-agent: Bingbot
+Disallow: /wishlist
+Allow: /
+
+# --- AI search -------------------------------------------------------------
+# OAI-SearchBot feeds ChatGPT Search; OpenAI is explicit that it must be able
+# to crawl, or the content cannot be surfaced there at all.
+User-agent: OAI-SearchBot
+Disallow: /wishlist
+Allow: /
+
+# ChatGPT-User fetches a page when someone follows a link in a conversation.
+User-agent: ChatGPT-User
+Disallow: /wishlist
+Allow: /
+
+User-agent: PerplexityBot
+Disallow: /wishlist
+Allow: /
+
+User-agent: ClaudeBot
+Disallow: /wishlist
+Allow: /
+
+# Google-Extended governs Gemini / AI Overviews use of the content.
+User-agent: Google-Extended
+Disallow: /wishlist
+Allow: /
+
+# --- Refused copiers (user, 2026-11-23) ----------------------------------
+# STATR copied every property page every two days. The page functions also
+# answer it with 403 (functions/src/botBlock.ts in the CRM repo).
+User-agent: STATR-Importer
+Disallow: /
+
+# 2026-12-03: more catalogue copiers (also refused with 403).
+User-agent: SundeedListingsBot
+User-agent: rse-stg
+User-agent: Noveplace-Importer
+User-agent: HomePilotLocalResearch
+User-agent: msh-pdfmin
+User-agent: CyprusRentalAudit
+User-agent: RentalInventory
+User-agent: KypriakosBot
+User-agent: PropertyScout
+User-agent: CyprusRealty
+Disallow: /
+
+# --- Everyone else ---------------------------------------------------------
+User-agent: *
+Disallow: /wishlist
+Allow: /
+
+Sitemap: https://foxrealty.com.cy/sitemap.xml

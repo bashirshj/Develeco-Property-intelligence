@@ -28,6 +28,7 @@ class SQLAlchemyFetchMetadataStore:
                 content_sha256=metadata.content_sha256,
                 size_bytes=metadata.size_bytes,
                 stored_size_bytes=metadata.stored_size_bytes,
+                wire_bytes=metadata.wire_bytes,
                 raw_object_reference=metadata.raw_object_reference,
                 error_type=metadata.error_type,
                 error_detail=metadata.error_detail,

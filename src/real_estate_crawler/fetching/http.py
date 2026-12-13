@@ -28,7 +28,7 @@ from real_estate_crawler.frontier import (
     WorkItem,
 )
 
-_RETRYABLE_STATUSES = {408, 425, 429, 500, 502, 503, 504}
+_RETRYABLE_STATUSES = {408, 425, 429, 500, 502, 503, 504, 521, 522, 523, 524}
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 _CHALLENGE_MARKERS = (
     b"verify you are not a robot",
@@ -52,6 +52,7 @@ class _FetchState:
     status_code: int | None = None
     content_type: str | None = None
     raw_object: RawObjectReference | None = None
+    wire_bytes: int | None = None
 
 
 @dataclass(frozen=True)
@@ -198,6 +199,7 @@ class HttpFetcher:
                             f"unsupported content type: {state.content_type}"
                         )
                     content = await self._read_body(response)
+                    state.wire_bytes = response.num_bytes_downloaded
                     return _Payload(
                         content=content,
                         retry_after_seconds=_retry_after_seconds(
@@ -242,6 +244,7 @@ class HttpFetcher:
             content_sha256=raw.sha256 if raw else None,
             size_bytes=raw.original_size_bytes if raw else None,
             stored_size_bytes=raw.stored_size_bytes if raw else None,
+            wire_bytes=state.wire_bytes,
             raw_object_reference=raw.uri if raw else None,
             error_type=type(error).__name__ if error else None,
             error_detail=str(error)[:2000] if error else None,

@@ -1,4 +1,5 @@
 import json
+import re
 from copy import deepcopy
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +24,7 @@ from real_estate_crawler.parsing.models import (
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "foxrealty"
+CURRENT = ROOT / "tests" / "fixtures" / "foxrealty-2026"
 URL = "https://foxrealty.com.cy/property/54571"
 
 
@@ -570,77 +572,46 @@ def test_recommendation_does_not_supply_missing_detail_evidence() -> None:
     assert _parse(soup).listing is None
 
 
-def test_source_stays_disabled_and_generic_discovery_uses_actual_paths() -> None:
+def test_source_config_matches_the_2026_site_and_robots_allows_crawling() -> None:
     config = SourceConfig.model_validate(
         yaml.safe_load((ROOT / "config/sources/foxrealty.yaml").read_text(encoding="utf-8"))
     )
-    assert config.id == "foxrealty" and config.enabled is False
+    assert config.id == "foxrealty" and config.enabled is True
     assert config.allowed_hosts == ("foxrealty.com.cy",)
-    assert tuple(map(str, config.seed_urls)) == ("https://foxrealty.com.cy/for_sale-properties",)
-    assert config.sitemap_urls == () and config.pagination_url_patterns == ()
-    assert config.backfill_url_templates == ()
+    assert tuple(map(str, config.seed_urls)) == ("https://foxrealty.com.cy/for-sale/properties/",)
+    assert tuple(map(str, config.sitemap_urls)) == (
+        "https://foxrealty.com.cy/sitemap-properties.xml",
+    )
+    assert config.backfill_url_templates == (
+        "https://foxrealty.com.cy/for-sale/properties/?page={page}",
+    )
     assert config.render_mode == "http" and config.user_agent == "RealEstateCrawler/0.1"
     assert config.request_delay_seconds == 3 and config.concurrency == 1
-    assert config.crawl_interval_minutes == config.recrawl_interval_minutes == 1440
-    assert config.max_depth == 1 and config.max_urls_per_crawl == 50
-    assert config.enabled_parsers == ("foxrealty",)
+    assert config.enabled_parsers == ("json_ld",)
     robots = RobotFileParser()
-    robots.parse((FIXTURES / "robots.txt").read_text(encoding="utf-8").splitlines())
-    assert not robots.can_fetch(config.user_agent, str(config.seed_urls[0]))
-    for filename, expected_ids in (
-        (
-            "for-sale-properties-page1.html",
-            {
-                "54565",
-                "54566",
-                "54568",
-                "54569",
-                "54570",
-                "54571",
-                "54572",
-                "54574",
-                "54576",
-                "54577",
-                "54578",
-                "54585",
-            },
-        ),
-        (
-            "plots-nicosia-page1.html",
-            {
-                "54586",
-                "54587",
-                "54563",
-                "54561",
-                "54521",
-                "54484",
-                "54486",
-                "54489",
-                "54469",
-                "54470",
-                "54474",
-                "54478",
-            },
-        ),
+    robots.parse((CURRENT / "robots.txt").read_text(encoding="utf-8").splitlines())
+    assert robots.can_fetch(config.user_agent, str(config.seed_urls[0]))
+    assert robots.can_fetch(config.user_agent, str(config.sitemap_urls[0]))
+    assert not robots.can_fetch(config.user_agent, "https://foxrealty.com.cy/wishlist")
+    soup = BeautifulSoup((CURRENT / "catalogue-page1.html").read_bytes(), "html.parser")
+    for href in (
+        "https://foreign.example/property/60780/slug",
+        "https://foxrealty.com.cy/property/60780/slug/download-pdf",
+        "https://foxrealty.com.cy/property/54571/",
+        "https://foxrealty.com.cy/wishlist",
     ):
-        soup = BeautifulSoup((FIXTURES / filename).read_bytes(), "html.parser")
-        for href in (
-            "https://foreign.example/property/54571/",
-            URL + "/download-pdf",
-            URL + ".pdf",
-            "https://foxrealty.com.cy/property/0/",
-            "https://foxrealty.com.cy/for_sale-properties/page-2",
-        ):
-            _tag(soup, "body").append(soup.new_tag("a", href=href))
-        links = PageDiscovery(config).discover(
-            url=str(config.seed_urls[0]),
-            page_type=PageType.SEED,
-            content=str(soup).encode(),
-        )
-        assert all(link.page_type == PageType.LISTING for link in links)
-        assert {link.url for link in links} == {
-            f"https://foxrealty.com.cy/property/{listing_id}/" for listing_id in expected_ids
-        }
+        _tag(soup, "body").append(soup.new_tag("a", href=href))
+    links = PageDiscovery(config).discover(
+        url=str(config.seed_urls[0]),
+        page_type=PageType.SEED,
+        content=str(soup).encode(),
+    )
+    listings = {link.url for link in links if link.page_type == PageType.LISTING}
+    assert len(listings) == 24
+    assert all(re.fullmatch(config.listing_url_patterns[0], url) for url in listings)
+    assert {link.url for link in links if link.page_type == PageType.PAGINATION} == {
+        "https://foxrealty.com.cy/for-sale/properties/?page=2"
+    }
 
 
 def test_fixtures_keep_json_and_visible_evidence_without_contacts_or_other_scripts() -> None:

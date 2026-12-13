@@ -1,24 +1,31 @@
 id: foxrealty
-# Disabled because robots.txt denies User-agent: *; permission is required before crawling.
-enabled: false
+# 2026-12-13: robots.txt was rewritten to allow User-agent: * (only /wishlist is disallowed),
+# and the site moved to slug detail URLs carrying a RealEstateListing JSON-LD graph.
+enabled: true
 allowed_hosts:
   - foxrealty.com.cy
 seed_urls:
-  - https://foxrealty.com.cy/for_sale-properties
-sitemap_urls: []
+  - https://foxrealty.com.cy/for-sale/properties/
+sitemap_urls:
+  - https://foxrealty.com.cy/sitemap-properties.xml
 listing_url_patterns:
-  - ^https://foxrealty\.com\.cy/property/[1-9][0-9]*/?$
-pagination_url_patterns: []
+  - ^https://foxrealty\.com\.cy/property/[A-Za-z0-9]+/[a-z0-9-]+/?$
+pagination_url_patterns:
+  - ^https://foxrealty\.com\.cy/for-sale/properties/\?page=[0-9]+$
+backfill_url_templates:
+  - https://foxrealty.com.cy/for-sale/properties/?page={page}
 render_mode: http
 user_agent: RealEstateCrawler/0.1
 request_delay_seconds: 3.0
 concurrency: 1
 crawl_interval_minutes: 1440
-recrawl_interval_minutes: 1440
-max_depth: 1
-max_urls_per_crawl: 50
+recrawl_interval_minutes: 10080
+delist_after_days: 7
+max_catalogue_pages: 600
+max_response_bytes: 8000000
+max_depth: 2
 enabled_parsers:
-  - foxrealty
+  - json_ld
 required_fields:
   - source_listing_id
   - canonical_url
@@ -26,4 +33,6 @@ required_fields:
   - status
   - price
   - currency
+max_urls_per_crawl: 300
+max_pagination_links_per_page: 10
 raw_retention_days: 30

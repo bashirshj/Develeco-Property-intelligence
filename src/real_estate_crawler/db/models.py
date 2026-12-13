@@ -95,6 +95,7 @@ class FetchRecord(Base):
     content_sha256: Mapped[str | None] = mapped_column(String(64))
     size_bytes: Mapped[int | None] = mapped_column(BigInteger)
     stored_size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    wire_bytes: Mapped[int | None] = mapped_column(BigInteger)
     raw_object_reference: Mapped[str | None] = mapped_column(String(2048))
     error_type: Mapped[str | None] = mapped_column(String(128))
     error_detail: Mapped[str | None] = mapped_column(String(2000))

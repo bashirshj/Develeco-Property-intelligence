@@ -1,3 +1,4 @@
+import gzip
 from hashlib import sha256
 from typing import Any
 from uuid import UUID
@@ -293,6 +294,46 @@ async def test_retryable_status_preserves_raw_body_and_retry_after(
     assert caught.value.retry_after_seconds == 7
     assert metadata.records[0].raw_object_reference is not None
     assert metadata.records[0].error_type == "RetryableFetchError"
+
+
+@pytest.mark.parametrize("status", [521, 522, 523, 524])
+async def test_cloudflare_origin_failures_are_retryable(
+    source_data: dict[str, Any], status: int
+) -> None:
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(
+            status, headers={"content-type": "text/html"}, content=b"origin unreachable"
+        )
+    )
+    fetcher, _, metadata, _, client = make_fetcher(source_data, transport)
+
+    with pytest.raises(RetryableFetchError):
+        await fetcher.fetch(make_item())
+    await client.aclose()
+
+    assert metadata.records[0].status_code == status
+    assert fetcher.blocked_reason is None
+
+
+async def test_wire_bytes_measure_the_compressed_transfer(source_data: dict[str, Any]) -> None:
+    body = b"<html>" + b"padding" * 50 + b"</html>"
+    compressed = gzip.compress(body, mtime=0)
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(
+            200,
+            headers={"content-type": "text/html", "content-encoding": "gzip"},
+            stream=httpx.ByteStream(compressed),
+        )
+    )
+    fetcher, _, metadata, _, client = make_fetcher(source_data, transport)
+
+    result = await fetcher.fetch(make_item())
+    await client.aclose()
+
+    assert result.content == body
+    assert result.metadata.wire_bytes == len(compressed)
+    assert result.metadata.size_bytes == len(body)
+    assert metadata.records[0].wire_bytes == len(compressed)
 
 
 async def test_transport_timeout_is_retryable(source_data: dict[str, Any]) -> None:

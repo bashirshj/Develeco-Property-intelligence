@@ -36,6 +36,12 @@ CASES: dict[str, tuple[str, ...]] = {
         "cyprus_portals/dom-house.html",
         "cyprus_portals/dom-penthouse.html",
     ),
+    "foxrealty": (
+        "foxrealty-2026/detail-60780-apartment.html",
+        "foxrealty-2026/detail-60833-house.html",
+        "foxrealty-2026/detail-60816-land.html",
+        "foxrealty-2026/detail-P80010-field.html",
+    ),
     "home-cy": (
         "cyprus_portals/home-villa.html",
         "cyprus_portals/home-maisonette.html",
