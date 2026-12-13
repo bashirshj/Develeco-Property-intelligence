@@ -14,6 +14,9 @@ from real_estate_crawler.crawling.backfill import (
     BackfillCursor,
     BackfillCursorStore,
     BoundedPagination,
+    PendingCataloguePage,
+    PendingPagesStore,
+    recover_pending_pages,
     run_backfill,
 )
 from real_estate_crawler.crawling.runner import CrawlSummary
@@ -43,6 +46,18 @@ def _content(pages: range, *, listing: bool) -> bytes:
 @asynccontextmanager
 async def _unlocked(settings: Settings, source_id: str) -> AsyncIterator[None]:
     yield
+
+
+@pytest.fixture(autouse=True)
+def terminal_failures(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """Terminal fetch errors a finished job would report, keyed by requested URL."""
+    failures: dict[str, str] = {}
+
+    async def fake_failed_urls(settings: Settings, job_id: UUID) -> dict[str, str]:
+        return failures
+
+    monkeypatch.setattr(backfill, "_failed_urls", fake_failed_urls)
+    return failures
 
 
 def test_cursor_store_round_trips_and_resets(tmp_path: Path) -> None:
@@ -306,14 +321,21 @@ def test_sothebys_config_backfills_through_the_catalogue() -> None:
     assert not discovery.exhausted
 
 
+@pytest.mark.parametrize("catalogue_index", [0, 1, 2])
 async def test_complete_catalogue_does_not_fetch_again(
     tmp_path: Path,
     source_data: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
+    catalogue_index: int,
 ) -> None:
-    BackfillCursorStore(tmp_path).save(
-        BackfillCursor(source_id="example", next_page=12, complete=True, updated_at=NOW)
+    cursor = BackfillCursor(
+        source_id="example",
+        catalogue_index=catalogue_index,
+        next_page=12,
+        complete=True,
+        updated_at=NOW,
     )
+    BackfillCursorStore(tmp_path).save(cursor)
 
     async def fake_crawl(*args: Any, **kwargs: Any) -> CrawlSummary:
         raise AssertionError("complete backfills must not fetch")
@@ -323,8 +345,89 @@ async def test_complete_catalogue_does_not_fetch_again(
 
     run = await run_backfill(_source(source_data), Settings(backfill_directory=tmp_path), pages=5)
 
+    assert run.plan is None
     assert run.summary is None
-    assert run.cursor.next_page == 12
+    assert run.cursor == cursor
+    assert BackfillCursorStore(tmp_path).load("example") == cursor
+
+
+@pytest.mark.parametrize("next_page", [1, 4])
+async def test_complete_backfill_resumes_appended_catalogues(
+    tmp_path: Path,
+    source_data: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    next_page: int,
+) -> None:
+    source = _source(
+        source_data,
+        backfill_url_templates=["https://example.com/properties/plots-of-land?page={page}"],
+        pagination_url_patterns=[
+            r"^https://example\.com/properties/(?:plots-of-land|apartments|houses)"
+            r"(?:\?page=[0-9]+)?$"
+        ],
+    )
+    store = BackfillCursorStore(tmp_path)
+    cursor = BackfillCursor(
+        source_id=source.id,
+        catalogue_index=1,
+        next_page=next_page,
+        complete=True,
+        updated_at=NOW,
+    )
+    store.save(cursor)
+    source = source.model_copy(
+        update={
+            "backfill_url_templates": (
+                *source.backfill_url_templates,
+                "https://example.com/properties/apartments?page={page}",
+                "https://example.com/properties/houses?page={page}",
+            )
+        }
+    )
+    seeds_seen: list[str] = []
+
+    async def fake_crawl(
+        source: SourceConfig,
+        settings: Settings,
+        *,
+        seeds: Any,
+        discovery: BoundedPagination,
+        max_items: int,
+    ) -> CrawlSummary:
+        if not seeds_seen:
+            assert store.load(source.id) == cursor
+        seeds_seen.append(seeds[0][0])
+        discovery.discover(
+            url=seeds[0][0],
+            page_type=PageType.PAGINATION,
+            content=_content(range(0), listing=True),
+        )
+        return CrawlSummary(job_id=JOB, discovered=2, completed=2, failed=0)
+
+    monkeypatch.setattr(backfill, "run_crawl", fake_crawl)
+    monkeypatch.setattr(backfill, "_source_lock", _unlocked)
+    settings = Settings(backfill_directory=tmp_path)
+
+    apartments = await run_backfill(source, settings, pages=2)
+    houses = await run_backfill(source, settings, pages=2)
+    complete = await run_backfill(source, settings, pages=2)
+
+    assert apartments.catalogue_index == 1
+    assert apartments.plan is not None
+    assert apartments.plan.start_page == next_page
+    assert (apartments.cursor.catalogue_index, apartments.cursor.next_page) == (2, 1)
+    assert not apartments.cursor.complete
+    assert houses.catalogue_index == 2
+    assert houses.cursor.catalogue_index == 3
+    assert houses.cursor.complete
+    assert seeds_seen == [
+        f"https://example.com/properties/apartments?page={next_page}",
+        "https://example.com/properties/houses?page=1",
+    ]
+    assert complete.plan is None
+    assert complete.summary is None
+    assert complete.cursor == houses.cursor
+    assert store.load(source.id) == houses.cursor
 
 
 async def test_blocked_source_keeps_the_cursor(
@@ -394,6 +497,153 @@ async def test_backfill_holds_the_cursor_when_the_walk_stops_early(
     assert run.verified_through == 1
     assert run.cursor.next_page == 1
     assert not run.cursor.complete
+
+
+async def test_backfill_walks_past_a_page_the_source_failed_to_serve(
+    tmp_path: Path,
+    source_data: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    terminal_failures: dict[str, str],
+) -> None:
+    async def fake_crawl(
+        source: SourceConfig,
+        settings: Settings,
+        *,
+        seeds: Any,
+        discovery: BoundedPagination,
+        max_items: int,
+    ) -> CrawlSummary:
+        # Pages 1-3 served listings, then the forward link to page 4 died with a source
+        # outage, so pages 4 and 5 of this chunk were never reached.
+        for page in (1, 2, 3):
+            discovery.discover(
+                url=f"https://example.com/properties?page={page}",
+                page_type=PageType.PAGINATION,
+                content=_content(range(page, page + 2), listing=True),
+            )
+        terminal_failures["https://example.com/properties?page=4"] = "RetryableFetchError"
+        terminal_failures["https://example.com/properties/flat-1"] = "RetryableFetchError"
+        return CrawlSummary(job_id=JOB, discovered=9, completed=6, failed=3)
+
+    monkeypatch.setattr(backfill, "run_crawl", fake_crawl)
+    monkeypatch.setattr(backfill, "_source_lock", _unlocked)
+
+    run = await run_backfill(_source(source_data), Settings(backfill_directory=tmp_path), pages=5)
+
+    assert not run.stalled
+    assert run.verified_through == 3
+    assert run.skipped_pages == (4, 5)
+    assert run.cursor.next_page == 6
+    assert PendingPagesStore(tmp_path).load("example").pages == [
+        PendingCataloguePage(catalogue_index=0, page=4),
+        PendingCataloguePage(catalogue_index=0, page=5),
+    ]
+
+
+async def test_backfill_holds_when_the_seed_page_itself_is_failing(
+    tmp_path: Path,
+    source_data: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    terminal_failures: dict[str, str],
+) -> None:
+    async def fake_crawl(
+        source: SourceConfig,
+        settings: Settings,
+        *,
+        seeds: Any,
+        discovery: BoundedPagination,
+        max_items: int,
+    ) -> CrawlSummary:
+        for page in (1, 2, 3):
+            discovery.discover(
+                url=f"https://example.com/properties?page={page}",
+                page_type=PageType.PAGINATION,
+                content=_content(range(page, page + 2), listing=True),
+            )
+        terminal_failures["https://example.com/properties?page=1"] = "RetryableFetchError"
+        terminal_failures["https://example.com/properties?page=4"] = "RetryableFetchError"
+        return CrawlSummary(job_id=JOB, discovered=9, completed=6, failed=3)
+
+    monkeypatch.setattr(backfill, "run_crawl", fake_crawl)
+    monkeypatch.setattr(backfill, "_source_lock", _unlocked)
+
+    run = await run_backfill(_source(source_data), Settings(backfill_directory=tmp_path), pages=5)
+
+    assert run.stalled
+    assert not run.skipped_pages
+    assert run.cursor.next_page == 1
+    assert PendingPagesStore(tmp_path).load("example").pages == []
+
+
+async def test_backfill_holds_when_the_break_is_not_a_source_outage(
+    tmp_path: Path,
+    source_data: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    terminal_failures: dict[str, str],
+) -> None:
+    async def fake_crawl(
+        source: SourceConfig,
+        settings: Settings,
+        *,
+        seeds: Any,
+        discovery: BoundedPagination,
+        max_items: int,
+    ) -> CrawlSummary:
+        discovery.discover(
+            url="https://example.com/properties?page=1",
+            page_type=PageType.PAGINATION,
+            content=_content(range(1, 3), listing=True),
+        )
+        terminal_failures["https://example.com/properties?page=2"] = "FetchError"
+        return CrawlSummary(job_id=JOB, discovered=6, completed=5, failed=1)
+
+    monkeypatch.setattr(backfill, "run_crawl", fake_crawl)
+    monkeypatch.setattr(backfill, "_source_lock", _unlocked)
+
+    run = await run_backfill(_source(source_data), Settings(backfill_directory=tmp_path), pages=5)
+
+    # An unsuccessful status is not proof of a temporary outage; skipping would drop
+    # every listing on the unfetched pages for good.
+    assert run.stalled
+    assert run.cursor.next_page == 1
+
+
+async def test_recover_pending_pages_refetches_each_gap(
+    tmp_path: Path,
+    source_data: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    terminal_failures: dict[str, str],
+) -> None:
+    store = PendingPagesStore(tmp_path)
+    store.mark("example", 0, (4, 5))
+    seeds_seen: list[str] = []
+
+    async def fake_crawl(
+        source: SourceConfig,
+        settings: Settings,
+        *,
+        seeds: Any,
+        discovery: BoundedPagination,
+        max_items: int,
+    ) -> CrawlSummary:
+        seeds_seen.append(seeds[0][0])
+        if seeds[0][0].endswith("page=4"):
+            terminal_failures[seeds[0][0]] = "RetryableFetchError"
+        return CrawlSummary(job_id=JOB, discovered=30, completed=30, failed=1)
+
+    monkeypatch.setattr(backfill, "run_crawl", fake_crawl)
+    monkeypatch.setattr(backfill, "_source_lock", _unlocked)
+
+    recovered = await recover_pending_pages(
+        _source(source_data), Settings(backfill_directory=tmp_path)
+    )
+
+    assert recovered == (5,)
+    assert seeds_seen == [
+        "https://example.com/properties?page=4",
+        "https://example.com/properties?page=5",
+    ]
+    assert store.load("example").pages == [PendingCataloguePage(catalogue_index=0, page=4)]
 
 
 async def test_backfill_advances_through_catalogues(

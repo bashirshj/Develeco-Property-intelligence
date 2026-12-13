@@ -4,14 +4,18 @@ allowed_hosts:
   - index.cy
 seed_urls:
   - https://index.cy/for-sale/plots-of-land/
+  - https://index.cy/for-sale/apartments-flats/
+  - https://index.cy/for-sale/houses/
 sitemap_urls: []
 listing_url_patterns:
   - ^https://index\.cy/sale/[1-9][0-9]*-[a-z0-9-]+/$
 pagination_url_patterns:
-  - ^https://index\.cy/for-sale/plots-of-land/$
-  - ^https://index\.cy/for-sale/plots-of-land/\?pg=[1-9][0-9]*$
+  - ^https://index\.cy/for-sale/(?:plots-of-land|apartments-flats|houses)/$
+  - ^https://index\.cy/for-sale/(?:plots-of-land|apartments-flats|houses)/\?pg=[1-9][0-9]*$
 backfill_url_templates:
   - https://index.cy/for-sale/plots-of-land/?pg={page}
+  - https://index.cy/for-sale/apartments-flats/?pg={page}
+  - https://index.cy/for-sale/houses/?pg={page}
 render_mode: http
 user_agent: RealEstateCrawler/0.1
 request_delay_seconds: 4.0

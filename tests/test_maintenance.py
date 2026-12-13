@@ -40,7 +40,9 @@ def _source(source_id: str = "index-cy", *, backfill: bool = True) -> SourceConf
 
 
 def _summary(*, blocked: bool = False, completed: int = 4) -> CrawlSummary:
-    return CrawlSummary(job_id=uuid4(), discovered=6, completed=completed, failed=0, blocked=blocked)
+    return CrawlSummary(
+        job_id=uuid4(), discovered=6, completed=completed, failed=0, blocked=blocked
+    )
 
 
 def _backfill_run(source_id: str, summary: CrawlSummary) -> BackfillRun:
@@ -51,9 +53,7 @@ def _backfill_run(source_id: str, summary: CrawlSummary) -> BackfillRun:
         catalogue_count=1,
         plan=BackfillPlan(start_page=1, pages=5),
         summary=summary,
-        cursor=BackfillCursor(
-            source_id=source_id, next_page=6, updated_at=datetime.now(UTC)
-        ),
+        cursor=BackfillCursor(source_id=source_id, next_page=6, updated_at=datetime.now(UTC)),
     )
 
 
@@ -109,11 +109,17 @@ async def test_incomplete_backfill_runs_before_delta_crawl(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("catalogue_index", [0, 1, 2])
 async def test_completed_backfill_switches_to_delta_crawl(
-    monkeypatch: pytest.MonkeyPatch, settings: Settings
+    monkeypatch: pytest.MonkeyPatch, settings: Settings, catalogue_index: int
 ) -> None:
     BackfillCursorStore(settings.backfill_directory).save(
-        BackfillCursor(source_id="index-cy", complete=True, updated_at=datetime.now(UTC))
+        BackfillCursor(
+            source_id="index-cy",
+            catalogue_index=catalogue_index,
+            complete=True,
+            updated_at=datetime.now(UTC),
+        )
     )
     backfills = _patch_backfill(monkeypatch, _summary())
     crawls = _patch_crawl(monkeypatch, _summary())
@@ -121,6 +127,40 @@ async def test_completed_backfill_switches_to_delta_crawl(
     assert backfills == []
     assert crawls == ["index-cy"]
     assert outcomes[0].mode == "crawl"
+
+
+@pytest.mark.asyncio
+async def test_completed_backfill_with_appended_catalogues_runs_before_delta_crawl(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    source = _source()
+    source = source.model_copy(
+        update={
+            "backfill_url_templates": (
+                *source.backfill_url_templates,
+                "https://index.cy/for-sale/apartments/?pg={page}",
+                "https://index.cy/for-sale/houses/?pg={page}",
+            )
+        }
+    )
+    cursor = BackfillCursor(
+        source_id=source.id,
+        catalogue_index=1,
+        next_page=1,
+        complete=True,
+        updated_at=datetime.now(UTC),
+    )
+    store = BackfillCursorStore(settings.backfill_directory)
+    store.save(cursor)
+    backfills = _patch_backfill(monkeypatch, _summary())
+    crawls = _patch_crawl(monkeypatch, _summary())
+
+    outcomes = await maintain_sources([source], settings)
+
+    assert backfills == ["index-cy"]
+    assert crawls == []
+    assert outcomes[0].mode == "backfill"
+    assert store.load(source.id) == cursor
 
 
 @pytest.mark.asyncio
@@ -175,8 +215,6 @@ async def test_busy_and_failed_sources_do_not_stop_the_pass(
         raise RuntimeError("database unavailable")
 
     monkeypatch.setattr(maintenance, "run_backfill", busy)
-    outcomes = await maintain_sources(
-        [_source("index-cy"), _source("dom")], settings
-    )
+    outcomes = await maintain_sources([_source("index-cy"), _source("dom")], settings)
     assert [outcome.mode for outcome in outcomes] == ["busy", "error"]
     assert "database unavailable" in outcomes[1].detail

@@ -1,16 +1,18 @@
-"""Conservative parser for the verified INDEX.cy English land detail pages."""
+"""Conservative parser for verified INDEX.cy English residential detail pages."""
 
 import json
 import re
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Iterator
+from typing import Any
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Tag
 from pydantic import AnyHttpUrl
 
 from real_estate_crawler.parsing.models import (
+    AreaUnit,
     ListingStatus,
     NormalizedListing,
     ParseIssue,
@@ -39,13 +41,14 @@ _DISTRICTS = {
     "kyrenia": "Kyrenia",
     "keryneia": "Kyrenia",
 }
-# Only explicit land categories are accepted until other detail layouts are verified.
 _TYPES = {
     "land and plots": PropertyType.LAND,
     "land": PropertyType.LAND,
     "plot": PropertyType.LAND,
     "plot of land": PropertyType.LAND,
     "field": PropertyType.LAND,
+    "apartment": PropertyType.APARTMENT,
+    "house": PropertyType.HOUSE,
 }
 _UNAVAILABLE = re.compile(r"\b(?:rent|rental|sold|withdrawn|reserved)\b", re.IGNORECASE)
 _CHALLENGE = re.compile(
@@ -152,9 +155,7 @@ def _address(text: str) -> PostalAddress:
     region = _DISTRICTS.get(re.sub(r"\s+district$", "", parts[-1].lower()).strip())
     if region is None:
         raise _Rejected("address", "no explicit recognized Cyprus district")
-    return PostalAddress(
-        country="CY", region=region, locality=", ".join(parts[:-1]) or None
-    )
+    return PostalAddress(country="CY", region=region, locality=", ".join(parts[:-1]) or None)
 
 
 def _schema(soup: BeautifulSoup, url: str) -> dict[str, Any]:
@@ -165,9 +166,7 @@ def _schema(soup: BeautifulSoup, url: str) -> dict[str, Any]:
         except (ValueError, RecursionError):
             continue
     matches = [
-        obj
-        for obj in objects
-        if obj.get("@type") == "RealEstateListing" and obj.get("url") == url
+        obj for obj in objects if obj.get("@type") == "RealEstateListing" and obj.get("url") == url
     ]
     if len(matches) != 1:
         raise _Rejected("page", "expected one RealEstateListing matching the detail URL")
@@ -176,14 +175,24 @@ def _schema(soup: BeautifulSoup, url: str) -> dict[str, Any]:
 
 def _details(soup: BeautifulSoup) -> dict[str, str]:
     root = _one(soup, "dl.lv2-details", "page")
+    rows = [
+        (_text(row.select_one("dt")), _text(row.select_one("dd"))) for row in root.select("div")
+    ]
+    rows.extend(
+        (_text(fact.select_one("span")), _text(fact.select_one("strong")))
+        for fact in soup.select(".lv2-facts .lv2-fact")
+        if _text(fact.select_one("span")).lower()
+        in {"bedrooms", "bathrooms", "covered area", "plot", "condition"}
+    )
     details: dict[str, str] = {}
-    for row in root.select("div"):
-        label, value = _text(row.select_one("dt")), _text(row.select_one("dd"))
+    for label, value in rows:
         if not label or not value:
             continue
-        key = label.lower()
+        key = "plot area" if label.lower() == "plot" else label.lower()
         if key in details and details[key] != value:
-            raise _Rejected(key, "conflicting property detail values")
+            previous_area, current_area = _area(details[key]), _area(value)
+            if previous_area is None or previous_area != current_area:
+                raise _Rejected(key, "conflicting property detail values")
         details[key] = value
     return details
 
@@ -246,12 +255,66 @@ def _parse(document: ParserInput) -> tuple[NormalizedListing, list[ParseIssue]]:
             )
         else:
             title_area = re.match(rf"({_NUMBER})\s*m²", name)
-            if title_area is not None and _number(title_area.group(1)) != area:
+            if (
+                property_type == PropertyType.LAND
+                and title_area is not None
+                and _number(title_area.group(1)) != area
+            ):
                 raise _Rejected("plot_area_sqm", "title area and plot area disagree")
             metadata["plot_area_sqm"] = float(area)
 
-    address = _address(_text(_one(soup, "a.lv2-meta-place span", "address")))
-    geo = schema.get("geo") if isinstance(schema.get("geo"), dict) else {}
+    bedrooms: int | None = None
+    bathrooms: Decimal | None = None
+    living_area: Decimal | None = None
+    if property_type != PropertyType.LAND:
+        raw_bedrooms = details.get("bedrooms")
+        if raw_bedrooms is not None:
+            if re.fullmatch(r"[0-9]+", raw_bedrooms):
+                bedrooms = int(raw_bedrooms)
+            else:
+                issues.append(
+                    ParseIssue("bedrooms", "invalid_value", "bedrooms are not an exact count")
+                )
+        raw_bathrooms = details.get("bathrooms")
+        if raw_bathrooms is not None:
+            metadata["bathrooms_as_listed"] = raw_bathrooms
+            if re.fullmatch(_NUMBER, raw_bathrooms):
+                bathrooms = Decimal(raw_bathrooms.replace(",", ""))
+            else:
+                issues.append(
+                    ParseIssue("bathrooms", "invalid_value", "bathrooms are not an exact count")
+                )
+        if details.get("condition"):
+            metadata["condition"] = details["condition"]
+        for label, key in (
+            ("covered area", "covered_area_sqm"),
+            ("internal area", "internal_area_sqm"),
+            ("covered veranda", "covered_veranda_sqm"),
+            ("uncovered veranda", "uncovered_veranda_sqm"),
+        ):
+            raw_area = details.get(label)
+            if raw_area is None:
+                continue
+            parsed_area = _area(raw_area)
+            if parsed_area is None:
+                issues.append(ParseIssue(key, "invalid_value", "invalid area or units"))
+            else:
+                metadata[key] = float(parsed_area)
+                if label == "covered area":
+                    living_area = parsed_area
+                    metadata["building_area_basis"] = "covered"
+
+    places = soup.select("a.lv2-meta-place span")
+    places.extend(
+        tag
+        for tag in soup.select(".lv2-meta > span")
+        if re.fullmatch(r"[A-Za-z]+ district", _text(tag), re.IGNORECASE)
+    )
+    if len(places) != 1:
+        raise _Rejected("address", "missing or ambiguous property location metadata")
+    address = _address(_text(places[0]))
+    raw_geo = schema.get("geo")
+    geo = raw_geo if isinstance(raw_geo, dict) else {}
     latitude = _coordinate(geo.get("latitude"))
     longitude = _coordinate(geo.get("longitude"))
     if geo and (latitude is None or longitude is None):
@@ -276,6 +339,10 @@ def _parse(document: ParserInput) -> tuple[NormalizedListing, list[ParseIssue]]:
         status=ListingStatus.FOR_SALE,
         price=price,
         currency="EUR",
+        bedrooms=bedrooms,
+        bathrooms=bathrooms,
+        living_area=living_area,
+        living_area_unit=AreaUnit.SQUARE_METERS if living_area is not None else None,
         address=address,
         latitude=latitude,
         longitude=longitude,

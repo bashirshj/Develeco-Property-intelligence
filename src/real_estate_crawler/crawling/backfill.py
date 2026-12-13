@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -19,6 +20,10 @@ from real_estate_crawler.db import create_engine
 from real_estate_crawler.discovery import DiscoveredLink, PageDiscovery, page_number
 from real_estate_crawler.frontier import PageType, SourceUrlPolicy
 from real_estate_crawler.settings import Settings
+
+# Failures that mean "the source could not answer right now" rather than "the source
+# refuses this crawler". Only these let a backfill walk past an unfetched page.
+_TRANSIENT_ERROR_TYPES = frozenset({"RetryableFetchError", "DnsResolutionError"})
 
 
 class BackfillBusyError(RuntimeError):
@@ -64,6 +69,69 @@ class BackfillCursorStore:
         self.path(source_id).unlink(missing_ok=True)
 
 
+class PendingCataloguePage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    catalogue_index: int = Field(ge=0)
+    page: int = Field(ge=1)
+
+
+class PendingPages(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: str
+    pages: list[PendingCataloguePage] = Field(default_factory=list)
+    updated_at: datetime
+
+
+class PendingPagesStore:
+    """Catalogue pages the cursor walked past while the source was failing to serve them."""
+
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+
+    def path(self, source_id: str) -> Path:
+        return self._directory / f"{source_id}-pending-pages.json"
+
+    def load(self, source_id: str) -> PendingPages:
+        path = self.path(source_id)
+        if not path.is_file():
+            return PendingPages(source_id=source_id, updated_at=datetime.now(UTC))
+        pending = PendingPages.model_validate_json(path.read_text(encoding="utf-8"))
+        if pending.source_id != source_id:
+            raise ValueError(f"pending pages {path} belong to {pending.source_id!r}")
+        return pending
+
+    def save(self, pending: PendingPages) -> None:
+        path = self.path(pending.source_id)
+        if not pending.pages:
+            path.unlink(missing_ok=True)
+            return
+        self._directory.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".json.tmp")
+        temporary.write_text(pending.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+
+    def mark(self, source_id: str, catalogue_index: int, pages: tuple[int, ...]) -> None:
+        pending = self.load(source_id)
+        known = {(page.catalogue_index, page.page) for page in pending.pages}
+        self.save(
+            pending.model_copy(
+                update={
+                    "pages": [
+                        *pending.pages,
+                        *(
+                            PendingCataloguePage(catalogue_index=catalogue_index, page=page)
+                            for page in pages
+                            if (catalogue_index, page) not in known
+                        ),
+                    ],
+                    "updated_at": datetime.now(UTC),
+                }
+            )
+        )
+
+
 @dataclass(frozen=True)
 class BackfillPlan:
     start_page: int
@@ -91,6 +159,7 @@ class BackfillRun:
     cursor: BackfillCursor
     stalled: bool = False
     verified_through: int | None = None
+    skipped_pages: tuple[int, ...] = ()
 
 
 class BoundedPagination(PageDiscovery):
@@ -182,20 +251,25 @@ async def run_backfill(
         raise ValueError("start_page must be at least 1")
 
     store = BackfillCursorStore(settings.backfill_directory)
+    pending = PendingPagesStore(settings.backfill_directory)
     if reset:
         store.reset(source.id)
     cursor = None if start_page is not None else store.load(source.id)
     if cursor is not None and cursor.complete:
-        index = min(cursor.catalogue_index, len(templates) - 1)
-        return BackfillRun(
-            source_id=source.id,
-            catalogue=_catalogue_name(templates[index]),
-            catalogue_index=index,
-            catalogue_count=len(templates),
-            plan=None,
-            summary=None,
-            cursor=cursor,
-        )
+        if 0 < cursor.catalogue_index < len(templates):
+            # Completed catalogues stay skipped when new templates are appended.
+            cursor = cursor.model_copy(update={"complete": False})
+        else:
+            index = min(cursor.catalogue_index, len(templates) - 1)
+            return BackfillRun(
+                source_id=source.id,
+                catalogue=_catalogue_name(templates[index]),
+                catalogue_index=index,
+                catalogue_count=len(templates),
+                plan=None,
+                summary=None,
+                cursor=cursor,
+            )
     if cursor is None:
         cursor = BackfillCursor(source_id=source.id, updated_at=datetime.now(UTC))
     if cursor.catalogue_index >= len(templates):
@@ -231,6 +305,17 @@ async def run_backfill(
             max_items=plan.max_items,
         )
 
+    verified = discovery.verified_through
+    transient_pages: set[int] = set()
+    if summary.failed:
+        # The frontier only reports how many URLs died, not which catalogue pages, and
+        # a page the source never served is the one case where walking on is safe.
+        transient_pages = {
+            number
+            for url, error in (await _failed_urls(settings, summary.job_id)).items()
+            if error in _TRANSIENT_ERROR_TYPES and (number := page_number(url)) is not None
+        }
+
     if summary.blocked:
         next_index, next_page, complete, stalled = index, start, False, False
     elif discovery.exhausted:
@@ -239,13 +324,30 @@ async def run_backfill(
         # The seed page never parsed, so nothing in the range was verified; skipping
         # ahead would silently drop every listing on these pages.
         next_index, next_page, complete, stalled = index, start, False, True
-    elif discovery.verified_through is not None and discovery.verified_through < plan.end_page:
-        # The walk stopped before the chunk end (a page failed to parse or offered no
-        # forward link) without reaching the catalogue end. Advancing would skip the
-        # unfetched pages, so hold the cursor where the range started.
-        next_index, next_page, complete, stalled = index, start, False, True
+    elif verified is not None and verified < plan.end_page:
+        if start in transient_pages or not transient_pages:
+            # Either the page the range starts on is itself failing, or the walk stopped
+            # for a reason the source did not report as a temporary outage. Hold.
+            next_index, next_page, complete, stalled = index, start, False, True
+        else:
+            # The chain of forward links broke on a page the source refused to serve
+            # today. Its listings are unreachable from this walk, so step past the whole
+            # tail and leave each page for recover_pending_pages to seed directly.
+            next_index, next_page, complete, stalled = index, plan.end_page + 1, False, False
     else:
         next_index, next_page, complete, stalled = index, plan.end_page + 1, False, False
+
+    skipped_pages: tuple[int, ...] = ()
+    moved_forward = next_index == index and next_page > start
+    if moved_forward or discovery.exhausted:
+        unreachable = transient_pages & set(range(start, plan.end_page + 1))
+        if moved_forward and verified is not None and verified < plan.end_page:
+            # The pages past the break were never even enqueued by the forward links.
+            unreachable |= set(range(verified + 1, plan.end_page + 1))
+        skipped_pages = tuple(sorted(unreachable))
+        if skipped_pages:
+            pending.mark(source.id, index, skipped_pages)
+
     updated = BackfillCursor(
         source_id=source.id,
         catalogue_index=next_index,
@@ -265,8 +367,96 @@ async def run_backfill(
         summary=summary,
         cursor=updated,
         stalled=stalled,
-        verified_through=discovery.verified_through,
+        verified_through=verified,
+        skipped_pages=skipped_pages,
     )
+
+
+async def fetch_catalogue_page(
+    source: SourceConfig,
+    settings: Settings,
+    *,
+    catalogue_index: int,
+    page: int,
+) -> bool:
+    """Collect one catalogue page and its listings; False when the page still fails."""
+    templates = source.backfill_url_templates
+    if not 0 <= catalogue_index < len(templates):
+        raise ValueError(f"source {source.id!r} has no catalogue {catalogue_index}")
+    plan = BackfillPlan(start_page=page, pages=1)
+    discovery = BoundedPagination(
+        source,
+        first_page=page,
+        last_page=page,
+        inner=create_page_discovery(source),
+    )
+    seed_url = SourceUrlPolicy(source).canonicalize(
+        templates[catalogue_index].format(page=page), PageType.PAGINATION
+    )
+    async with _source_lock(settings, source.id):
+        summary = await run_crawl(
+            source,
+            settings,
+            seeds=((seed_url, PageType.PAGINATION),),
+            discovery=discovery,
+            max_items=plan.max_items,
+        )
+    if summary.blocked:
+        return False
+    failed_pages = {
+        number
+        for url in await _failed_urls(settings, summary.job_id)
+        if (number := page_number(url)) is not None
+    }
+    return page not in failed_pages
+
+
+async def recover_pending_pages(source: SourceConfig, settings: Settings) -> tuple[int, ...]:
+    """Refetch the pages an earlier walk skipped; returns the pages now collected."""
+    store = PendingPagesStore(settings.backfill_directory)
+    pending = store.load(source.id)
+    remaining = list(pending.pages)
+    recovered: list[int] = []
+    for entry in list(remaining):
+        ok = await fetch_catalogue_page(
+            source, settings, catalogue_index=entry.catalogue_index, page=entry.page
+        )
+        if not ok:
+            continue
+        remaining.remove(entry)
+        recovered.append(entry.page)
+        # Save after every page so an interrupted recovery keeps its progress.
+        store.save(pending.model_copy(update={"pages": remaining, "updated_at": datetime.now(UTC)}))
+    return tuple(recovered)
+
+
+async def _failed_urls(settings: Settings, job_id: UUID) -> dict[str, str]:
+    """Terminal errors of a finished job, keyed by the URL as it was requested."""
+    engine = create_engine(settings)
+    try:
+        async with engine.connect() as connection:
+            rows = (
+                await connection.execute(
+                    text(
+                        """
+                        SELECT DISTINCT ON (requested_url)
+                            requested_url, error_type, status_code
+                        FROM fetch_records
+                        WHERE job_id = :job_id
+                        ORDER BY requested_url, attempt DESC
+                        """
+                    ),
+                    {"job_id": job_id},
+                )
+            ).all()
+    finally:
+        await engine.dispose()
+    failed: dict[str, str] = {}
+    for requested_url, error_type, status_code in rows:
+        if error_type is None and status_code is not None and 200 <= status_code < 300:
+            continue
+        failed[str(requested_url)] = str(error_type or f"HTTP {status_code}")
+    return failed
 
 
 def _catalogue_name(template: str) -> str:

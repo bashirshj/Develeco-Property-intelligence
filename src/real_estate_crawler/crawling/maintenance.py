@@ -11,6 +11,7 @@ from real_estate_crawler.crawling.backfill import (
     BackfillBusyError,
     BackfillCursorStore,
     _source_lock,
+    recover_pending_pages,
     run_backfill,
 )
 from real_estate_crawler.crawling.runner import run_crawl
@@ -36,7 +37,8 @@ class MaintenanceStateStore:
     def _read(self) -> dict[str, dict[str, str]]:
         if not self._path.is_file():
             return {}
-        return json.loads(self._path.read_text(encoding="utf-8"))
+        state: dict[str, dict[str, str]] = json.loads(self._path.read_text(encoding="utf-8"))
+        return state
 
     def _write(self, state: dict[str, dict[str, str]]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -82,7 +84,12 @@ async def maintain_sources(
             continue
         try:
             cursor = cursors.load(source.id) if source.backfill_url_templates else None
-            if source.backfill_url_templates and (cursor is None or not cursor.complete):
+            if source.backfill_url_templates and (
+                cursor is None
+                or not cursor.complete
+                or 0 < cursor.catalogue_index < len(source.backfill_url_templates)
+            ):
+                recovered = await recover_pending_pages(source, settings)
                 run = await run_backfill(source, settings, pages=pages)
                 summary = run.summary
                 if summary is None:
@@ -101,6 +108,8 @@ async def maintain_sources(
                         f"next page {run.cursor.next_page}"
                         + (", complete" if run.cursor.complete else "")
                         + (", stalled" if run.stalled else "")
+                        + (f", skipped {list(run.skipped_pages)}" if run.skipped_pages else "")
+                        + (f", recovered {list(recovered)}" if recovered else "")
                     ),
                 )
                 blocked = summary.blocked
