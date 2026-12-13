@@ -1,5 +1,5 @@
 id: home-cy
-enabled: true
+enabled: false
 allowed_hosts:
   - home.cy
 seed_urls:

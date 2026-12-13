@@ -41,7 +41,7 @@ async def test_daily_schedule_only_submits_due_enabled_sources(
         now - timedelta(hours=25),
     ]
     manager = jobs.CrawlManager(Settings(), MagicMock(), sessions)
-    source = manager.sources["bazaraki"]
+    source = manager.sources["altia"]
     assert source.enabled
     assert source.crawl_interval_minutes == 1440
     manager.sources = {
@@ -71,7 +71,7 @@ async def test_manual_collection_can_run_before_daily_schedule_is_due(
     engine.connect.return_value.__aenter__ = AsyncMock(return_value=connection)
     engine.connect.return_value.__aexit__ = AsyncMock(return_value=None)
     manager = jobs.CrawlManager(Settings(), engine, sessions)
-    source = manager.sources["bazaraki"]
+    source = manager.sources["altia"]
     manager.sources = {source.id: source}
     finish = asyncio.Event()
 

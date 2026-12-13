@@ -248,6 +248,32 @@ async def test_challenge_page_stops_further_requests(source_data: dict[str, Any]
     assert metadata.records[1].status_code is None
 
 
+async def test_refused_access_stops_further_requests(source_data: dict[str, Any]) -> None:
+    calls: list[str] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(
+            403,
+            headers={"content-type": "text/html"},
+            content=b"<html>Sorry, you have been blocked</html>",
+        )
+
+    fetcher, _, metadata, _, client = make_fetcher(source_data, httpx.MockTransport(respond))
+
+    with pytest.raises(FetchError, match="refused access with HTTP 403"):
+        await fetcher.fetch(make_item())
+    with pytest.raises(FetchError, match="refused access with HTTP 403"):
+        await fetcher.fetch(make_item())
+    await client.aclose()
+
+    assert fetcher.blocked_reason is not None
+    assert calls == ["/properties/home"]
+    assert metadata.records[0].status_code == 403
+    assert metadata.records[0].error_type == "FetchError"
+    assert metadata.records[1].status_code is None
+
+
 async def test_retryable_status_preserves_raw_body_and_retry_after(
     source_data: dict[str, Any],
 ) -> None:

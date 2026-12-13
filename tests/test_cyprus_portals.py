@@ -413,7 +413,9 @@ def test_source_configuration_and_minimal_catalogue_discovery(source: str) -> No
             (ROOT / "config" / "sources" / f"{source_id}.yaml").read_text(encoding="utf-8")
         )
     )
-    assert config.enabled is True
+    assert config.id == source_id
+    # Enablement is an operator choice, not a config-correctness claim: home-cy is parked.
+    assert isinstance(config.enabled, bool)
     assert config.allowed_hosts == (("dom.com.cy",) if source == "dom" else ("home.cy",))
     assert config.max_urls_per_crawl == (250 if source == "dom" else 150)
     assert config.max_depth == 2

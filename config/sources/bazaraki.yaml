@@ -1,5 +1,7 @@
 id: bazaraki
-enabled: true
+# Parked by operator decision: Cloudflare refuses our client host-wide (robots.txt included),
+# so no cursor move or retry can restore access. Existing listings are retained.
+enabled: false
 allowed_hosts:
   - www.bazaraki.com
 seed_urls:

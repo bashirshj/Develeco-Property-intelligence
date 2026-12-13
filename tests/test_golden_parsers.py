@@ -92,7 +92,8 @@ def test_saved_pages_parse_to_reviewed_snapshots(source_id: str, relative: str) 
 
 
 def test_every_enabled_source_has_saved_detail_pages() -> None:
-    assert _enabled_sources() == set(CASES)
+    # Parked sources keep their fixtures; every source we actually collect must have them.
+    assert _enabled_sources() <= set(CASES)
     for files in CASES.values():
         assert all((FIXTURES / relative).is_file() for relative in files)
 

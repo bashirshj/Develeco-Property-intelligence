@@ -37,6 +37,10 @@ _CHALLENGE_MARKERS = (
     b"just a moment...",
 )
 _CHALLENGE_SCAN_BYTES = 200_000
+# A verification page asks us to prove we are human; a denial page refuses us outright.
+# Both must stop the crawl, but only the first was detected until bazaraki's 403 went
+# unclassified for 33 days and the loop retried it on every pass.
+_DENIAL_STATUSES = {401, 403}
 _HTML_TYPES = {"text/html", "application/xhtml+xml"}
 
 
@@ -112,6 +116,12 @@ class HttpFetcher:
                 # Never work around a verification page; stop asking this source.
                 self._blocked_reason = (
                     "source served a bot-verification challenge; "
+                    "remaining URLs in this crawl were not requested"
+                )
+                raise FetchError(self._blocked_reason)
+            if state.status_code in _DENIAL_STATUSES:
+                self._blocked_reason = (
+                    f"source refused access with HTTP {state.status_code}; "
                     "remaining URLs in this crawl were not requested"
                 )
                 raise FetchError(self._blocked_reason)

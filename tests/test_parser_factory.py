@@ -68,6 +68,8 @@ def test_all_shipped_source_configs_validate() -> None:
     } <= set(sources)
     assert sources["altia"].enabled
     assert not sources["foxrealty"].enabled
+    assert not sources["bazaraki"].enabled
+    assert not sources["home-cy"].enabled
     assert not sources["pafilia"].enabled
     for source in sources.values():
         if source.id != "example":
